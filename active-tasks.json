@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "coordinatorId": "/root@codex-resume-01M9K12RSBZP08HZQFSSDR8C45",
   "coordinationEpoch": 2,
-  "ledgerRevision": 40,
+  "ledgerRevision": 41,
   "baseCommit": "acf6847273f5415ce7ad0ad6db3dbdeb924d4c5f",
-  "updatedAt": "2026-12-12T19:00:28Z",
+  "updatedAt": "2026-12-12T19:56:38Z",
   "claims": [
     {
       "taskId": "WD-001",
@@ -307,6 +307,65 @@
       "pullRequestState": "draft_open",
       "pullRequestHead": "69a938f3677668c637425c83cc27cf15bdadbab1",
       "latestCorrectionCommit": "69a938f3677668c637425c83cc27cf15bdadbab1"
+    },
+    {
+      "taskId": "WD-006",
+      "attemptId": "5a49679a-23d7-44b8-bb52-6bfc19478d26",
+      "attemptNumber": 1,
+      "claimId": "claim-WD-006-5a49679a-23d7-44b8-bb52-6bfc19478d26",
+      "requestId": "wd006-review-integrate-709-2026-12-12T19:56:38Z",
+      "taskContractRevision": "sha256:e6861ee7884c78155e8440f2a1ad9f9289800d61ced20a1ffcfcae3d00a06378",
+      "coordinationMode": "coordinator_ledger",
+      "coordinatorId": "/root@codex-resume-01M9K12RSBZP08HZQFSSDR8C45",
+      "coordinationEpoch": 2,
+      "owner": {
+        "agentId": "/root@codex-resume-01M9K12RSBZP08HZQFSSDR8C45",
+        "sessionReference": "User-directed continuation of WebDCC comprehensive release work; thread 01a26611-6455-7391-96ea-e734fee66d02",
+        "identityVerifiedBy": "user explicitly asked to continue and complete all accumulated PR/Issue work; single coordinator on epoch 2"
+      },
+      "repoIdentity": {
+        "remoteUrl": "https://github.com/codezzzsleep/WebDCC.git",
+        "canonicalGitCommonDir": "/opt/webdcc-dev/main/.git"
+      },
+      "baseCommit": "8ba5407f7937e85f8e1818f3c1a39d551a9df794",
+      "scope": {
+        "allowedPaths": [
+          "packages/web/src/lib/input-preparation-store.ts",
+          "packages/web/src/lib/upload-controller.ts",
+          "packages/web/src/lib/upload-controller.spec.ts",
+          "packages/web/src/lib/composer-input-controller.spec.ts",
+          "packages/web/src/lib/input-preparation-store.spec.ts",
+          "packages/web/src/lib/synced-input-draft-store.spec.ts",
+          "packages/server/test/upload-complete-proxy.spec.ts",
+          "browser-tests/upload-storage-race.spec.ts"
+        ],
+        "proposedPaths": [],
+        "exclusiveResources": [
+          "input-preparation"
+        ],
+        "overlapCheckEvidence": "Current open PR #709 diff enumerated from GitHub API; compare with open PRs #708/#781/#780/#779 and task worktrees. #708 is draft sync/UI paths and #781 is Diff UI; no overlap with these upload CAS files. #709 will be updated to current main before target tests."
+      },
+      "workspace": {
+        "worktreePath": "/opt/webdcc-dev/wd006",
+        "branch": "wd/WD-006-upload-cas/5a49679a-23d7-44b8-bb52-6bfc19478d26",
+        "executionHost": "root@1.95.205.126",
+        "evidenceRoot": "/opt/webdcc-dev/evidence/wd006-709"
+      },
+      "issuedAt": "2026-12-12T19:56:38Z",
+      "expiresAt": "2026-12-12T22:56:38Z",
+      "renewBy": "2026-12-12T20:31:38Z",
+      "status": "active",
+      "lastCheckpoint": "Claim for WD-006/#709. Scope is to review and integrate the existing independent IndexedDB upload-task CAS PR after updating its base to current main 8ba5407. Preserve CAS authority on conflict and unchanged-file boundaries. Validate independent IndexedDB connections, stale failure after completion, missing revision compatibility, cancel/refresh/controller rebuild and no-WebLocks. Only close #709/#732 after exact merged head, required CI, target evidence and independent behavior review. No deployment until release gates.",
+      "checkpointAt": "2026-12-12T19:56:38Z",
+      "expiryAction": "stop_and_reconcile_before_reassignment",
+      "mergeAuthority": "designated integrator under user authorization; this task does not yet grant merge until candidate and CI/review are verified",
+      "deploymentAuthorityAdded": false,
+      "relatedPullRequest": 709,
+      "relatedIssue": 732,
+      "evidence": {
+        "initialHead": "665a31bd5872369d622d08ff760360a78b894f15",
+        "previousCI": "run 48610109382 failed browser shards 2/4 and 4/4 on old base; rerun after latest base required"
+      }
     }
   ],
   "history": [
@@ -791,6 +850,23 @@
       "status": "active",
       "evidence": "48965949081 fully passed; target 789 exact and full session-settings 8/8 passed; diagnostics restored",
       "next": "complete planning source PR 777 post-base CI rerun, then proceed through remaining PRs/issues"
+    },
+    {
+      "ledgerRevision": 41,
+      "kind": "claim_issued_wd006_review_pr709",
+      "at": "2026-12-12T19:56:38Z",
+      "taskId": "WD-006",
+      "attemptId": "5a49679a-23d7-44b8-bb52-6bfc19478d26",
+      "claimId": "claim-WD-006-5a49679a-23d7-44b8-bb52-6bfc19478d26",
+      "claimContractRevision": "sha256:e6861ee7884c78155e8440f2a1ad9f9289800d61ced20a1ffcfcae3d00a06378",
+      "owner": "/root@codex-resume-01M9K12RSBZP08HZQFSSDR8C45",
+      "baseCommit": "8ba5407f7937e85f8e1818f3c1a39d551a9df794",
+      "worktree": "/opt/webdcc-dev/wd006",
+      "branch": "wd/WD-006-upload-cas/5a49679a-23d7-44b8-bb52-6bfc19478d26",
+      "exclusiveResources": [
+        "input-preparation"
+      ],
+      "note": "Bounded review/integration of existing PR #709; current base and evidence must be refreshed before merge."
     }
   ]
 }
