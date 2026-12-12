@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "coordinatorId": "/root@codex-resume-01M9K12RSBZP08HZQFSSDR8C45",
   "coordinationEpoch": 2,
-  "ledgerRevision": 36,
+  "ledgerRevision": 37,
   "baseCommit": "acf6847273f5415ce7ad0ad6db3dbdeb924d4c5f",
-  "updatedAt": "2026-12-12T11:58:33Z",
+  "updatedAt": "2026-12-12T12:38:20Z",
   "claims": [
     {
       "taskId": "WD-001",
@@ -184,11 +184,11 @@
         "evidenceRoot": "/opt/webdcc-dev/evidence/wd003-6490ba7f"
       },
       "issuedAt": "2026-12-11T19:44:30Z",
-      "expiresAt": "2026-12-12T13:58:33Z",
-      "renewBy": "2026-12-12T12:28:33Z",
+      "expiresAt": "2026-12-12T14:38:20Z",
+      "renewBy": "2026-12-12T13:08:20Z",
       "status": "active",
-      "lastCheckpoint": "PR #782 merged as 390b290. Integration CI 48965949081: only Browser 2/4 failed in the Codex permission-readback test at session-settings.spec.ts:67 while awaiting refresh-permissions. New follow-up #789 was opened before any fix. Server-side worktree tree hash exactly matches merged main; target 1.95.205.126 has no active test process and ~1GiB available. Next action is one isolated repro of that exact test only, using the existing WD-003 worktree and private temp data; do not edit until the DOM/readiness trigger is captured.",
-      "checkpointAt": "2026-12-12T11:58:33Z",
+      "lastCheckpoint": "New issue #789 opened before code changes. Two exact-test attempts on 1.95.205.126 exceeded outer wall time and emitted only Vitest RUN; no source edits and no test processes remain. Investigate test setup/browser launch using temporary phase logs in the already authorized session-settings.spec.ts path, then restore the file exactly. No behavior change or timeout increase.",
+      "checkpointAt": "2026-12-12T12:38:20Z",
       "expiryAction": "reconcile_before_reassignment",
       "mergeAuthority": "designated integrator only with existing user authority",
       "deploymentAuthorityAdded": false,
@@ -719,6 +719,23 @@
       "treeMatchesTargetWorktree": "737e4a4a1c66e6a206187f6811599488ba4b713a",
       "newIssue": 789,
       "next": "run only the Codex permission readback browser case on target; no source edits before reproducing and recording readiness/DOM state"
+    },
+    {
+      "ledgerRevision": 37,
+      "kind": "checkpoint_wd003_issue789_diagnostic_logging_authorized",
+      "at": "2026-12-12T12:38:20Z",
+      "taskId": "WD-003",
+      "attemptId": "6490ba7f-5eb7-403a-ab7c-b2d8438a2d53",
+      "issue": 789,
+      "action": "temporary phase logs in existing test file then exact restore",
+      "allowedPath": "browser-tests/session-settings.spec.ts",
+      "scope": "diagnosis only; no product behavior or timeout changes",
+      "previousAttempts": [
+        "target exact test outer 120s timed out before test reporter summary",
+        "target exact test with test/hookTimeout 15s outer 60s timed out; fixture has explicit 60s case timeout",
+        "target exact test with DEBUG=pw:api outer 75s emitted only RUN"
+      ],
+      "next": "add before/after markers around createSourceTestApp, adapter setup, Chromium launch, page navigation/menu/readback, browser close; restore file immediately after capture"
     }
   ]
 }
