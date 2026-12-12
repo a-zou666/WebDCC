@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "coordinatorId": "/root@codex-resume-01M9K12RSBZP08HZQFSSDR8C45",
   "coordinationEpoch": 2,
-  "ledgerRevision": 37,
+  "ledgerRevision": 38,
   "baseCommit": "acf6847273f5415ce7ad0ad6db3dbdeb924d4c5f",
-  "updatedAt": "2026-12-12T12:38:20Z",
+  "updatedAt": "2026-12-12T13:49:23Z",
   "claims": [
     {
       "taskId": "WD-001",
@@ -168,7 +168,9 @@
           "browser-tests/session-settings.spec.ts",
           "browser-tests/native-model-recovery.spec.ts",
           "browser-tests/slash-commands.spec.ts",
-          ".github/workflows/ci.yml"
+          ".github/workflows/ci.yml",
+          "browser-tests/helpers.ts",
+          "packages/server/test/helpers.ts"
         ],
         "proposedPaths": [],
         "exclusiveResources": [
@@ -184,11 +186,11 @@
         "evidenceRoot": "/opt/webdcc-dev/evidence/wd003-6490ba7f"
       },
       "issuedAt": "2026-12-11T19:44:30Z",
-      "expiresAt": "2026-12-12T14:38:20Z",
-      "renewBy": "2026-12-12T13:08:20Z",
+      "expiresAt": "2026-12-12T15:49:23Z",
+      "renewBy": "2026-12-12T14:19:23Z",
       "status": "active",
-      "lastCheckpoint": "New issue #789 opened before code changes. Two exact-test attempts on 1.95.205.126 exceeded outer wall time and emitted only Vitest RUN; no source edits and no test processes remain. Investigate test setup/browser launch using temporary phase logs in the already authorized session-settings.spec.ts path, then restore the file exactly. No behavior change or timeout increase.",
-      "checkpointAt": "2026-12-12T12:38:20Z",
+      "lastCheckpoint": "Issue #789 exact failure test reaches its Vitest test callback but hangs inside createSourceTestApp before fixture-ready. Direct esbuild production-equivalent UI bundle completed in 2.2s/54MiB, so instrument both browser test helper and server test helper lifecycle phases (mkdtemp/db/files/providers/DSH/buildApp/app.ready) to pinpoint; temporary logs only, restore all files exactly. One browser spec only on target.",
+      "checkpointAt": "2026-12-12T13:49:23Z",
       "expiryAction": "reconcile_before_reassignment",
       "mergeAuthority": "designated integrator only with existing user authority",
       "deploymentAuthorityAdded": false,
@@ -736,6 +738,21 @@
         "target exact test with DEBUG=pw:api outer 75s emitted only RUN"
       ],
       "next": "add before/after markers around createSourceTestApp, adapter setup, Chromium launch, page navigation/menu/readback, browser close; restore file immediately after capture"
+    },
+    {
+      "ledgerRevision": 38,
+      "kind": "scope_wd003_issue789_fixture_diagnostic_helpers",
+      "at": "2026-12-12T13:49:23Z",
+      "taskId": "WD-003",
+      "attemptId": "6490ba7f-5eb7-403a-ab7c-b2d8438a2d53",
+      "issue": 789,
+      "temporaryDiagnosticPaths": [
+        "browser-tests/helpers.ts",
+        "packages/server/test/helpers.ts"
+      ],
+      "sourceChanges": "temporary logs only; exact restore required",
+      "finding": "standalone esbuild bundle completes in 2.2s at 54MiB; hang remains inside createSourceTestApp fixture after test-start and before fixture-ready",
+      "next": "instrument fixture lifecycle and restore after one targeted test"
     }
   ]
 }
