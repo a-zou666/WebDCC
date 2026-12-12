@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "coordinatorId": "/root@codex-resume-01M9K12RSBZP08HZQFSSDR8C45",
   "coordinationEpoch": 2,
-  "ledgerRevision": 38,
+  "ledgerRevision": 39,
   "baseCommit": "acf6847273f5415ce7ad0ad6db3dbdeb924d4c5f",
-  "updatedAt": "2026-12-12T13:49:23Z",
+  "updatedAt": "2026-12-12T17:14:12Z",
   "claims": [
     {
       "taskId": "WD-001",
@@ -186,11 +186,11 @@
         "evidenceRoot": "/opt/webdcc-dev/evidence/wd003-6490ba7f"
       },
       "issuedAt": "2026-12-11T19:44:30Z",
-      "expiresAt": "2026-12-12T15:49:23Z",
-      "renewBy": "2026-12-12T14:19:23Z",
+      "expiresAt": "2026-12-12T20:14:12Z",
+      "renewBy": "2026-12-12T17:49:12Z",
       "status": "active",
-      "lastCheckpoint": "Issue #789 exact failure test reaches its Vitest test callback but hangs inside createSourceTestApp before fixture-ready. Direct esbuild production-equivalent UI bundle completed in 2.2s/54MiB, so instrument both browser test helper and server test helper lifecycle phases (mkdtemp/db/files/providers/DSH/buildApp/app.ready) to pinpoint; temporary logs only, restore all files exactly. One browser spec only on target.",
-      "checkpointAt": "2026-12-12T13:49:23Z",
+      "lastCheckpoint": "PR #782 merged to main as 390b290. Main CI rerun of only the formerly failing Browser 2/4 is currently pending/running. Issue #789 was registered before changes. On target, full session-settings.spec.ts passed 8/8 in 26.86s when a production-equivalent source bundle was built out-of-process and copied into the isolated fixture; the exact Codex permission readback test passed 1/1. Temporary edits were restored exactly; no product source changes. Target Vitest-fork esbuild consistently stalls between onStart/onEnd on the small 2-vCPU/2-GiB host, so do not count default in-fork runs as product behavior failures.",
+      "checkpointAt": "2026-12-12T17:14:12Z",
       "expiryAction": "reconcile_before_reassignment",
       "mergeAuthority": "designated integrator only with existing user authority",
       "deploymentAuthorityAdded": false,
@@ -221,6 +221,18 @@
           "host": "1.95.205.126",
           "sourceChanged": false,
           "servicePid": "2643912"
+        },
+        "issue789Target": {
+          "headTree": "737e4a4a1c66e6a206187f6811599488ba4b713a",
+          "exactTest": "1/1 passed",
+          "fullFile": "8/8 passed, 26.86s",
+          "bundleMethod": "built from target source in standalone Node process; copied into isolated fixture to avoid esbuild worker hang",
+          "logs": [
+            "/opt/webdcc-dev/evidence/wd003-6490ba7f/issue-789-permission-readback-prebuilt.log",
+            "/opt/webdcc-dev/evidence/wd003-6490ba7f/issue-789-session-settings-prebuilt.log"
+          ],
+          "temporaryEdits": "restored byte-for-byte",
+          "productionServicePid": "248808"
         }
       }
     },
@@ -753,6 +765,20 @@
       "sourceChanges": "temporary logs only; exact restore required",
       "finding": "standalone esbuild bundle completes in 2.2s at 54MiB; hang remains inside createSourceTestApp fixture after test-start and before fixture-ready",
       "next": "instrument fixture lifecycle and restore after one targeted test"
+    },
+    {
+      "ledgerRevision": 39,
+      "kind": "checkpoint_post_merge_ci_and_target_issue789",
+      "at": "2026-12-12T17:14:12Z",
+      "taskId": "WD-003",
+      "attemptId": "6490ba7f-5eb7-403a-ab7c-b2d8438a2d53",
+      "mergedPR": 782,
+      "mergeCommit": "390b290ab90d37adfa7078d921b2781f1435dcdb",
+      "mainlineRerun": "48965949081 rerunning failed Browser 2/4 only; pending at checkpoint",
+      "newIssue": 789,
+      "targetValidation": "exact permission test 1/1 and full session-settings spec 8/8 passed using prebuilt source bundle",
+      "targetServicePid": "248808",
+      "next": "read back rerun 48965949081; if green, close CI failure issue as not reproduced, retain target runner limitation separately; proceed through remaining PR/Issue queue"
     }
   ]
 }
