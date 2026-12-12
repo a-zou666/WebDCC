@@ -1,11 +1,11 @@
 {
   "formatVersion": 1,
-  "observedAt": "2026-12-11T18:49:28Z",
+  "observedAt": "2026-12-12T19:12:19Z",
   "repository": {
     "url": "https://github.com/codezzzsleep/WebDCC",
     "defaultBranch": "main",
-    "mainCommit": "acf6847273f5415ce7ad0ad6db3dbdeb924d4c5f",
-    "mainCommitDate": "2026-12-10",
+    "mainCommit": "8ba5407f7937e85f8e1818f3c1a39d551a9df794",
+    "mainCommitDate": "2026-12-12",
     "worktreeUsedForReview": "isolated worktrees based on the verified remote main commit",
     "databaseSchemaCurrent": 18
   },
@@ -34,65 +34,47 @@
     "sourceOfCompatibilityClaims": "docs/deploy.md and native-inventory.json"
   },
   "githubSnapshot": {
-    "observedAt": "2026-12-11T18:49:28Z",
-    "openIssueCount": 84,
+    "observedAt": "2026-12-12T19:12:19Z",
+    "openIssueCount": 89,
     "vnextTaskCount": 58,
     "vnextLabels": {
-      "status:blocked": 54,
-      "status:deferred": 3,
-      "status:in-progress": 1
+      "status:blocked": 59,
+      "status:deferred": 4,
+      "status:in-progress": 1,
+      "status:needs-validation": 23
     },
     "openPullRequests": [
       708,
       709,
       724,
-      777,
-      778
+      778,
+      779,
+      780,
+      781,
+      785
     ],
     "taskStatusAuthority": "active-tasks.json on coord/vnext; GitHub labels are a display only"
   },
   "ciSnapshot": {
-    "runId": 48710965612,
-    "headCommit": "acf6847273f5415ce7ad0ad6db3dbdeb924d4c5f",
-    "conclusion": "failure",
+    "runId": 49013915585,
+    "headCommit": "8ba5407f7937e85f8e1818f3c1a39d551a9df794",
+    "conclusion": "in_progress",
     "successfulJobs": [
       "Static checks and build",
+      "Unit tests (4/4)",
       "Unit tests (1/4)",
       "Unit tests (2/4)",
       "Unit tests (3/4)",
-      "Unit tests (4/4)",
-      "Browser tests (1/4)",
       "Browser tests (3/4)"
     ],
-    "failedJobs": [
-      "Browser tests (2/4)",
+    "failedJobs": [],
+    "runningJobs": [
       "Browser tests (4/4)",
-      "CI checks"
+      "Browser tests (1/4)",
+      "Browser tests (2/4)"
     ],
-    "failureDetails": [
-      {
-        "job": "Browser tests (2/4)",
-        "jobLog": "https://github.com/codezzzsleep/WebDCC/actions/runs/48710965612/job/149734020339",
-        "test": "browser-tests/session-settings.spec.ts:102",
-        "title": "searches Provider catalogs and restores keyboard focus across selection and settings panes",
-        "observed": "End-key focus assertion expected the final model option to be active, received false."
-      },
-      {
-        "job": "Browser tests (2/4)",
-        "jobLog": "https://github.com/codezzzsleep/WebDCC/actions/runs/48710965612/job/149734020339",
-        "test": "browser-tests/slash-commands.spec.ts:181",
-        "title": "product catalog preserves failure reasons, retries, routes terminal commands, and keeps unknown command drafts",
-        "observed": "Vitest timed out at 30000 ms. The job log did not identify the internal awaited operation."
-      },
-      {
-        "job": "Browser tests (4/4)",
-        "jobLog": "https://github.com/codezzzsleep/WebDCC/actions/runs/48710965612/job/149734020574",
-        "test": "browser-tests/native-model-recovery.spec.ts:85",
-        "title": "offers readable Provider continuation before a failure, explains context/cache changes, and preserves the source (1280px and 390px)",
-        "observed": "current.lastUsedAt was undefined where expect.any(String) was required in both viewport cases."
-      }
-    ],
-    "diagnosisOwner": "WD-003"
+    "failureDetails": [],
+    "runUrl": "https://github.com/codezzzsleep/WebDCC/actions/runs/49013915585"
   },
   "testDeploymentSnapshot": {
     "role": "isolated WebDCC deployment-test instance",
@@ -123,22 +105,33 @@
       "mode": "0600",
       "contentsRead": false
     },
-    "candidateCommitDeployed": false
+    "candidateCommitDeployed": false,
+    "observedAt": "2026-12-12T19:12:19Z",
+    "httpPort80Url": "http://1.95.205.126/",
+    "httpPort80ProxyTarget": "http://127.0.0.1:8787"
   },
   "acceptanceStateAtBaseline": {
-    "currentMainSourceTests": "not rerun in this task worktree yet",
-    "currentMainBrowserTests": "not rerun in this task worktree yet",
+    "currentMainSourceTests": "main run 49013915585 static/build and all unit shards have passed; browser shards still running at observation time",
+    "currentMainBrowserTests": "run 49013915585 in progress; no final result claimed",
     "currentMainNativeAcceptance": "not run",
     "currentMainLiveProviderAcceptance": "not run",
-    "currentMainDeploymentAcceptance": "not run",
+    "currentMainDeploymentAcceptance": "not run; server remains on Dec 8 release",
     "previousM9ReportCommit": "4080e26",
-    "previousM9ReportAppliesToCurrentMain": false
+    "previousM9ReportAppliesToCurrentMain": false,
+    "observedAt": "2026-12-12T19:12:19Z",
+    "targetServerBrowserEvidence": {
+      "treeCommit": "390b290ab90d37adfa7078d921b2781f1435dcdb",
+      "scope": "session-settings.spec.ts",
+      "result": "8/8 passed using a standalone source bundle copied into isolated test fixture",
+      "fullMainTreeMatch": false,
+      "note": "source behavior tree equals the post-WD-003 product code; docs-only #777 merge follows it, so this was not a full 8ba5407 tree validation"
+    }
   },
   "coordination": {
     "branch": "coord/vnext",
-    "epoch": 1,
-    "ledgerRevision": 2,
-    "ledgerCommit": "6fd3f672",
-    "activeClaim": "WD-001 / e7397985-160b-49b1-b9c8-a67fa6e00c7f"
+    "epoch": 2,
+    "ledgerRevision": 40,
+    "coordinatorId": "/root@codex-resume-01M9K12RSBZP08HZQFSSDR8C45",
+    "activeClaim": "WD-003 / 6490ba7f-5eb7-403a-ab7c-b2d8438a2d53"
   }
 }
