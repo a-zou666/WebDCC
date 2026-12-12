@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "coordinatorId": "/root@codex-resume-01M9K12RSBZP08HZQFSSDR8C45",
   "coordinationEpoch": 2,
-  "ledgerRevision": 35,
+  "ledgerRevision": 36,
   "baseCommit": "acf6847273f5415ce7ad0ad6db3dbdeb924d4c5f",
-  "updatedAt": "2026-12-12T09:24:21Z",
+  "updatedAt": "2026-12-12T11:58:33Z",
   "claims": [
     {
       "taskId": "WD-001",
@@ -184,11 +184,11 @@
         "evidenceRoot": "/opt/webdcc-dev/evidence/wd003-6490ba7f"
       },
       "issuedAt": "2026-12-11T19:44:30Z",
-      "expiresAt": "2026-12-12T12:24:21Z",
-      "renewBy": "2026-12-12T09:59:21Z",
+      "expiresAt": "2026-12-12T13:58:33Z",
+      "renewBy": "2026-12-12T12:28:33Z",
       "status": "active",
-      "lastCheckpoint": "On 1.95.205.126, the bounded rerun of all three WD-003 changed browser specs passed 25/25 with one worker in 120.46s. The individual slash catalog test also passed 1/1; prior failures remain preserved and no source files changed. Next inspect and rerun the failed GitHub CI jobs for PR #782, then decide whether target full shards are needed.",
-      "checkpointAt": "2026-12-12T09:24:21Z",
+      "lastCheckpoint": "PR #782 merged as 390b290. Integration CI 48965949081: only Browser 2/4 failed in the Codex permission-readback test at session-settings.spec.ts:67 while awaiting refresh-permissions. New follow-up #789 was opened before any fix. Server-side worktree tree hash exactly matches merged main; target 1.95.205.126 has no active test process and ~1GiB available. Next action is one isolated repro of that exact test only, using the existing WD-003 worktree and private temp data; do not edit until the DOM/readiness trigger is captured.",
+      "checkpointAt": "2026-12-12T11:58:33Z",
       "expiryAction": "reconcile_before_reassignment",
       "mergeAuthority": "designated integrator only with existing user authority",
       "deploymentAuthorityAdded": false,
@@ -706,6 +706,19 @@
       "servicePid": "2643912",
       "sourceChanged": false,
       "next": "inspect current PR #782 failed jobs and rerun the failed CI jobs"
+    },
+    {
+      "ledgerRevision": 36,
+      "kind": "renew_wd003_for_post_merge_permission_readback_repro",
+      "at": "2026-12-12T11:58:33Z",
+      "taskId": "WD-003",
+      "attemptId": "6490ba7f-5eb7-403a-ab7c-b2d8438a2d53",
+      "expiresAt": "2026-12-12T13:58:33Z",
+      "renewBy": "2026-12-12T12:28:33Z",
+      "currentMain": "390b290ab90d37adfa7078d921b2781f1435dcdb",
+      "treeMatchesTargetWorktree": "737e4a4a1c66e6a206187f6811599488ba4b713a",
+      "newIssue": 789,
+      "next": "run only the Codex permission readback browser case on target; no source edits before reproducing and recording readiness/DOM state"
     }
   ]
 }
