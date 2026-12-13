@@ -13,6 +13,24 @@ import { ServerMetricsStatus } from './ServerMetricsBar.js';
 import { sessionRows } from '../lib/sessionRows.js';
 import { WorkspaceActions } from './WorkspaceActions.js';
 import { SessionRowMenu } from './SessionActions.js';
+import { filterSidebarSessions, summarizeSidebarStates, type SidebarStatusFilter } from '../lib/sidebar-filter.js';
+
+const COLLAPSED_WORKSPACES_KEY = 'wdcc:collapsed-workspaces';
+
+function readCollapsedWorkspaces(): string[] {
+  try {
+    const value: unknown = JSON.parse(window.localStorage.getItem(COLLAPSED_WORKSPACES_KEY) ?? '[]');
+    if (!Array.isArray(value) || value.some(item => typeof item !== 'string')) {
+      console.warn('Invalid collapsed workspace preference; expanding all workspaces.');
+      return [];
+    }
+    return value;
+  } catch (error) {
+    // Corrupt or unavailable browser preferences must not hide workspaces.
+    console.warn('Unable to read collapsed workspace preference.', error);
+    return [];
+  }
+}
 
 interface SidebarProps {
   currentSessionId: string | null;
@@ -36,14 +54,24 @@ export function Sidebar({
   onNavigate,
   settingsActive,
 }: SidebarProps): React.ReactElement {
-  useStoreVersion();
+  const storeVersion = useStoreVersion();
   const { meta, dsh } = useAppData();
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<SidebarStatusFilter>('all');
+  const [collapsedWorkspaces, setCollapsedWorkspaces] = useState<string[]>(() => readCollapsedWorkspaces());
   const [theme, setTheme] = useState<Theme>(() => readTheme());
   const [workspaceAction, setWorkspaceAction] = useState<WorkspaceDto>();
   const [showArchivedWorkspaces, setShowArchivedWorkspaces] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
+  const searchButtonRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(COLLAPSED_WORKSPACES_KEY, JSON.stringify(collapsedWorkspaces));
+    } catch (error) {
+      console.warn('Unable to persist collapsed workspace preference.', error);
+    }
+  }, [collapsedWorkspaces]);
   useEffect(() => {
     if (!store.drawerOpen || !window.matchMedia('(max-width: 767px)').matches) return;
     const sidebar = sidebarRef.current;
@@ -72,29 +100,47 @@ export function Sidebar({
   }, [store.drawerOpen]);
   const activeWorkspaces = workspaces.filter(workspace => !workspace.archived);
   const archivedWorkspaces = workspaces.filter(workspace => workspace.archived);
-  const sessions = store.getSessions();
+  const sessions = useMemo(() => store.getSessions(), [storeVersion]);
+  const sidebarSessions = useMemo(() => {
+    const archivedIds = new Set(workspaces.filter(workspace => workspace.archived).map(workspace => workspace.id));
+    const activeIds = new Set(workspaces.filter(workspace => !workspace.archived).map(workspace => workspace.id));
+    return sessions.filter(session => session.archived === true ? !archivedIds.has(session.workspaceId) : activeIds.has(session.workspaceId));
+  }, [sessions, workspaces]);
+  const stateSummary = summarizeSidebarStates(sidebarSessions, store.unread);
+  const workspaceNames = useMemo(() => new Map(workspaces.map(workspace => [workspace.id, workspace.name])), [workspaces]);
+  const filteredSessions = useMemo(() => filterSidebarSessions(sidebarSessions, { query, status: statusFilter, workspaceNames, unread: store.unread }), [sidebarSessions, query, statusFilter, workspaceNames, storeVersion]);
+  const workspaceCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const session of sidebarSessions) {
+      if (session.archived !== true) counts.set(session.workspaceId, (counts.get(session.workspaceId) ?? 0) + 1);
+    }
+    return counts;
+  }, [sidebarSessions]);
+  const hasActiveFilter = query.trim() !== '' || statusFilter !== 'all';
+  const currentWorkspaceId = currentSessionId === null ? undefined : sessions.find(session => session.id === currentSessionId)?.workspaceId;
   const manageWorkspace = (workspace: WorkspaceDto): void => setWorkspaceAction({ ...workspace,
     sessionCount: Math.max(workspace.sessionCount ?? 0, sessions.filter(session => session.workspaceId === workspace.id).length) });
 
   const grouped = useMemo(() => {
     const map = new Map<string, SessionMeta[]>();
-    const needle = query.trim().toLowerCase();
-    for (const session of sessions) {
+    for (const session of filteredSessions) {
       if (session.archived === true) continue;
-      if (needle !== '' && !(session.title ?? '新会话').toLowerCase().includes(needle)) continue;
       const list = map.get(session.workspaceId) ?? [];
       list.push(session);
       map.set(session.workspaceId, list);
     }
     return map;
-  }, [sessions, query]);
+  }, [filteredSessions]);
 
-  const archived = sessions.filter((session) => session.archived === true && !archivedWorkspaces.some(workspace => workspace.id === session.workspaceId));
+  const archived = filteredSessions.filter(session => session.archived === true);
   const toggleTheme = (): void => {
     const next = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
     applyTheme(next);
   };
+  const toggleWorkspace = (workspaceId: string): void => setCollapsedWorkspaces(value =>
+    value.includes(workspaceId) ? value.filter(id => id !== workspaceId) : [...value, workspaceId]);
+  const openCommandPalette = (): void => { window.dispatchEvent(new CustomEvent('wdcc:open-command-palette')); };
 
   if (collapsed) {
     return (
@@ -131,6 +177,9 @@ export function Sidebar({
           <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
         </button>
       </div>
+      <button type="button" className="sidebar-kbd-hint" onClick={openCommandPalette} aria-label="打开命令面板" title="打开命令面板">
+        <Icon name="search" size={14} /><span>搜索与快捷操作</span><kbd>{typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>
+      </button>
       <ServerMetricsStatus />
 
       <Link to="/new" search={{}} className="new-session-button" onClick={() => onNavigate?.()} data-testid="nav-new">
@@ -159,6 +208,7 @@ export function Sidebar({
         <span className="actions">
           <button
             type="button"
+            ref={searchButtonRef}
             className={`icon-btn ${searching ? 'active' : ''}`}
             onClick={() => {
               setSearching((value) => !value);
@@ -177,29 +227,49 @@ export function Sidebar({
       {searching ? (
         <div style={{ padding: '0 12px 6px' }}>
           <label className="visually-hidden" htmlFor="session-search">
-            搜索会话标题
+            搜索会话标题、工作区或 Agent
           </label>
           <input
             id="session-search"
             className="text-input"
             autoFocus
-            placeholder="按标题搜索"
+            placeholder="按标题、工作区或 Agent 搜索"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                setQuery('');
+                setStatusFilter('all');
+                setSearching(false);
+                searchButtonRef.current?.focus();
+              }
+            }}
             data-testid="session-search"
           />
         </div>
       ) : null}
+      {stateSummary.running > 0 || stateSummary.attention > 0 || searching || statusFilter !== 'all' ? <div className="sidebar-filter-pills" role="group" aria-label="会话状态筛选">
+        {([['all', '全部'], ['running', '运行中 (' + stateSummary.running + ')'], ['attention', '待处理 (' + stateSummary.attention + ')']] as const).map(([status, label]) => <button key={status} type="button" className={'sidebar-filter-pill' + (statusFilter === status ? ' active' : '')} aria-pressed={statusFilter === status} onClick={() => setStatusFilter(status)}>
+          {label}
+        </button>)}
+      </div> : null}
 
       <div className="workspace-list">
         {activeWorkspaces.map((workspace) => {
           const rows = sessionRows(grouped.get(workspace.id) ?? []);
-          if (query.trim() !== '' && rows.length === 0) return null;
+          if (hasActiveFilter && rows.length === 0) return null;
+          const isCollapsed = collapsedWorkspaces.includes(workspace.id) && !searching && !hasActiveFilter && currentWorkspaceId !== workspace.id;
           return (
             <div key={workspace.id} className="workspace-group" data-testid={`workspace-${workspace.id}`}>
               <div className="workspace-row" title={workspace.path}>
-                <Icon name="folder" className="folder" />
-                <span className="name">{workspace.name}</span>
+                <button type="button" className="ws-collapse-btn" aria-expanded={!isCollapsed} aria-label={(isCollapsed ? '展开' : '收起') + '工作区 ' + workspace.name} onClick={() => toggleWorkspace(workspace.id)}>
+                  <Icon name={isCollapsed ? 'chevronRight' : 'chevronDown'} size={13} />
+                  <Icon name="folder" className="folder" />
+                  <span className="name">{workspace.name}</span>
+                </button>
+                {isCollapsed ? <span className="ws-badge-count" aria-label={(workspaceCounts.get(workspace.id) ?? 0) + ' 个会话'}>{workspaceCounts.get(workspace.id) ?? 0}</span> : null}
                 <Link
                   to="/new"
                   search={{ w: workspace.id }}
@@ -212,7 +282,7 @@ export function Sidebar({
                 </Link>
                 <button type="button" className="icon-btn workspace-more" aria-label={`管理工作区 ${workspace.name}`} title="管理工作区" onClick={() => manageWorkspace(workspace)}><Icon name="more" size={15} /></button>
               </div>
-              {rows.map(({ session, depth }) => (
+              {!isCollapsed ? rows.map(({ session, depth }) => (
                 <SessionRow
                   key={session.id}
                   session={session}
@@ -221,11 +291,15 @@ export function Sidebar({
                   inDock={session.id === dockSessionId}
                   onNavigate={onNavigate}
                 />
-              ))}
+              )) : null}
             </div>
           );
         })}
-        {activeWorkspaces.length === 0 ? (
+        {hasActiveFilter && filteredSessions.length === 0 ? <div className="dock-notice" role="status">
+          <p>没有符合条件的会话，请调整搜索词或状态筛选。</p>
+          <button type="button" className="btn small" onClick={() => { setQuery(''); setStatusFilter('all'); }}>清除筛选</button>
+        </div> : null}
+        {activeWorkspaces.length === 0 && !hasActiveFilter ? (
           <div className="dock-notice">{archivedWorkspaces.length ? '没有使用中的工作区，可以展开下方已归档工作区恢复，或添加项目目录。' : '还没有工作区。点上面的文件夹按钮，添加服务器上的一个项目目录。'}</div>
         ) : null}
 

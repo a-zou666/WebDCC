@@ -2541,3 +2541,16 @@ pre.code-block {
 .subagent-status-dot.completed { background: var(--success); }
 .subagent-status-dot.failed, .subagent-status-dot.errored { background: var(--danger); }
 .subagent-count { color: var(--brand); font-size: 11px; }
+
+
+/* Shared numeric rhythm and typography for live metrics and rendered content. */
+:where(.server-metrics, .metric, .metrics, .token-count, .token-usage, .timestamp, [class*='timestamp'], [class*='counter'], [class*='char-count'], .turn-footer .meta, .user-meta, .browser-meta, .file-editor-footer) { font-variant-numeric: tabular-nums; }
+.markdown table { font-variant-numeric: tabular-nums; line-height: 1.55; }
+.markdown th { background: var(--bg-muted); color: var(--text-2); font-size: 11px; font-weight: 600; }
+.markdown tbody tr:nth-child(even) { background: color-mix(in srgb, var(--bg-subtle) 65%, transparent); }
+.markdown tbody tr:hover { background: var(--hover); }
+.markdown td, .markdown th { border-color: var(--border-l2); }
+.markdown pre, .markdown code { font-variant-ligatures: none; }
+.markdown pre { tab-size: 2; }
+.markdown .code-block { background: var(--bg-subtle); border-color: var(--border-l2); }
+.markdown .code-block pre { color: var(--text-2); }

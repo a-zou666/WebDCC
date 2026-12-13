@@ -18,7 +18,7 @@ export interface SyncConnectionOptions {
   onOpen?: () => void;
 }
 
-const BACKOFF = [0.5, 1, 2, 4, 8, 15];
+const MAX_RECONNECT_DELAY_MS = 15_000;
 const DEAD_AFTER_MS = 35_000;
 
 export class SyncConnection {
@@ -31,6 +31,7 @@ export class SyncConnection {
   private connectingSince = 0;
   private stopped = false;
   private listenersAttached = false;
+  private delay = 1000;
   private browserOffline = false;
   private readonly handleOnline = (): void => { this.browserOffline = false; this.reconnectNow(); };
   private readonly handleOffline = (): void => {
@@ -48,6 +49,7 @@ export class SyncConnection {
   };
   private readonly handleVisibility = (): void => { if (document.visibilityState === 'visible') this.reconnectNow(); };
   private readonly handleFocus = (): void => this.reconnectNow();
+  private readonly handleReconnectNow = (): void => this.reconnectNow();
   private readonly subscriptions = new Map<string, number>();
 
   constructor(private readonly options: SyncConnectionOptions) {}
@@ -61,6 +63,7 @@ export class SyncConnection {
       window.addEventListener('offline', this.handleOffline);
       document.addEventListener('visibilitychange', this.handleVisibility);
       window.addEventListener('focus', this.handleFocus);
+      window.addEventListener('wdcc:reconnect-now', this.handleReconnectNow);
       this.listenersAttached = true;
     }
     if (this.browserOffline) { this.options.onState('offline', this.attempt); return; }
@@ -73,6 +76,7 @@ export class SyncConnection {
     window.removeEventListener('offline', this.handleOffline);
     document.removeEventListener('visibilitychange', this.handleVisibility);
     window.removeEventListener('focus', this.handleFocus);
+    window.removeEventListener('wdcc:reconnect-now', this.handleReconnectNow);
     this.listenersAttached = false;
     if (this.reconnectTimer !== null) clearTimeout(this.reconnectTimer);
     if (this.deadTimer !== null) clearInterval(this.deadTimer);
@@ -177,9 +181,10 @@ export class SyncConnection {
   }
 
   private scheduleReconnect(): void {
-    const base = BACKOFF[Math.min(this.attempt, BACKOFF.length - 1)] ?? 15;
+    const base = Math.min(this.delay, MAX_RECONNECT_DELAY_MS) / 1000;
     const jitter = base * (0.8 + Math.random() * 0.4);
     this.attempt += 1;
+    this.delay = Math.min(this.delay * 2, MAX_RECONNECT_DELAY_MS);
     this.options.onState('reconnecting', this.attempt);
     const timer = setTimeout(() => {
       if (this.stopped || this.reconnectTimer !== timer) return;
@@ -192,7 +197,7 @@ export class SyncConnection {
   reconnectNow(): void {
     if (this.stopped || this.browserOffline) return;
     if (this.socket?.readyState === WebSocket.OPEN) return;
-    if (this.socket?.readyState === WebSocket.CONNECTING && Date.now() - this.connectingSince < 10_000) return;
+    if (this.attempt === 0 && this.socket?.readyState === WebSocket.CONNECTING && Date.now() - this.connectingSince < 10_000) return;
     if (this.socket?.readyState === WebSocket.CONNECTING) {
       const stale = this.socket;
       this.socket = null;
@@ -202,6 +207,7 @@ export class SyncConnection {
     }
     if (this.reconnectTimer !== null) clearTimeout(this.reconnectTimer);
     this.reconnectTimer = null;
+    this.delay = 1000;
     this.connect();
   }
 

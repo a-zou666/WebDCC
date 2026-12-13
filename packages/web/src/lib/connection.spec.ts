@@ -112,10 +112,27 @@ it('stop fences already queued open and message callbacks and leaves no reconnec
 
 it('the current socket close schedules one backoff and preserves client/subscription identity', async () => {
   const { old, onOpen } = fixture(); old.open(); old.close(); old.finishClose();
-  await vi.advanceTimersByTimeAsync(499); expect(ControlledSocket.instances).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(999); expect(ControlledSocket.instances).toHaveLength(1);
   await vi.advanceTimersByTimeAsync(1); expect(ControlledSocket.instances).toHaveLength(2);
   const current = ControlledSocket.instances[1]!; current.open();
   expect(current.sent).toEqual(old.sent); expect(onOpen).toHaveBeenCalledTimes(2);
+});
+
+it('reconnectNow cancels a pending backoff and reconnects immediately', async () => {
+  const { connection, old } = fixture(); old.open(); old.close(); old.finishClose();
+  window.dispatchEvent(new Event('wdcc:reconnect-now'));
+  expect(ControlledSocket.instances).toHaveLength(2);
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(ControlledSocket.instances).toHaveLength(2);
+  expect(ControlledSocket.instances[1]!.closeCalls).toBe(0);
+  connection.stop();
+});
+
+it('reconnectNow respects stop and removes its window listener', () => {
+  const { connection } = fixture(); connection.stop();
+  connection.reconnectNow();
+  window.dispatchEvent(new Event('wdcc:reconnect-now'));
+  expect(ControlledSocket.instances).toHaveLength(1);
 });
 
 it('obsolete messages cannot disguise the active peer exceeding its heartbeat timeout', async () => {

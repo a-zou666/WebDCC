@@ -34,6 +34,7 @@ import { SubagentActivity } from './SubagentActivity.js';
 import { getSubagentViews } from '../lib/subagent-views.js';
 import type { SubagentActivityEntry } from '../lib/subagent-activity.js';
 import { isArtifactDelivery } from '../lib/artifact-delivery.js';
+import { searchTimelineTurns, totalMatchCount } from '../lib/timeline-search.js';
 
 function useTurns(sessionId: string): TurnModel[] {
   useStoreVersion();
@@ -105,6 +106,10 @@ export function Timeline({ sessionId, highlightSeq, jumpRevision, onOpenDiff, on
   const [stickToBottom, setStickToBottom] = useState(true);
   const [unreadCount, setUnreadCount] = useState(0);
   const [approvalsOpen, setApprovalsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [matchCursor, setMatchCursor] = useState(0);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [answering, setAnswering] = useState<{ sessionId: string; questionId: string }>();
   const answerRef = useRef<HTMLDivElement>(null);
   const questionBarRef = useRef<HTMLDivElement>(null);
@@ -117,6 +122,7 @@ export function Timeline({ sessionId, highlightSeq, jumpRevision, onOpenDiff, on
 
   useLayoutEffect(() => {
     setExpanded({}); setStickToBottom(true); setUnreadCount(0);
+    setSearchOpen(false); setSearchQuery(''); setMatchCursor(0);
     scrollAnchor.current = undefined;
     if (userScrollTimer.current !== undefined) clearTimeout(userScrollTimer.current);
     userScrollIntent.current = false;
@@ -161,6 +167,46 @@ export function Timeline({ sessionId, highlightSeq, jumpRevision, onOpenDiff, on
     estimateSize: () => 260,
     overscan: 6,
   });
+
+  const searchMatches = useMemo(() => searchTimelineTurns(turns, searchQuery), [turns, searchQuery]);
+  const jumpToMatch = useCallback((index: number) => {
+    const match = searchMatches[index];
+    if (match === undefined) return;
+    setMatchCursor(index);
+    setStickToBottom(false);
+    setExpanded(previous => ({ ...previous, [match.turnId]: true }));
+    virtualizer.scrollToIndex(match.turnIndex, { align: 'center' });
+  }, [searchMatches, virtualizer]);
+  const moveSearchMatch = useCallback((direction: -1 | 1) => {
+    if (searchMatches.length === 0) return;
+    const next = (matchCursor + direction + searchMatches.length) % searchMatches.length;
+    jumpToMatch(next);
+  }, [jumpToMatch, matchCursor, searchMatches.length]);
+
+  useEffect(() => {
+    if (!searchOpen || searchQuery.trim() === '' || searchMatches.length === 0) return;
+    jumpToMatch(0);
+  }, [searchOpen, searchQuery, searchMatches, jumpToMatch]);
+
+  useEffect(() => {
+    const openSearch = (): void => {
+      setSearchOpen(true);
+      requestAnimationFrame(() => searchInputRef.current?.focus());
+    };
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (!(event.ctrlKey || event.metaKey) || !event.shiftKey || event.key.toLowerCase() !== 'f') return;
+      if (document.querySelector('[aria-modal="true"], [role="dialog"]')) return;
+      if (compact && !scrollRef.current?.contains(event.target as Node)) return;
+      event.preventDefault();
+      openSearch();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    if (!compact) window.addEventListener('wdcc:open-timeline-search', openSearch);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (!compact) window.removeEventListener('wdcc:open-timeline-search', openSearch);
+    };
+  }, [compact]);
 
   useLayoutEffect(() => {
     const anchor = scrollAnchor.current;
@@ -407,6 +453,22 @@ export function Timeline({ sessionId, highlightSeq, jumpRevision, onOpenDiff, on
           && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) markUserScrollIntent();
       }}
       onFocusCapture={() => { if (editingQuestion()) setStickToBottom(false); }} data-testid="timeline">
+      {searchOpen ? <div className="timeline-search-bar" role="search" onKeyDown={event => {
+        if (event.key === 'Escape') { event.preventDefault(); setSearchOpen(false); setSearchQuery(''); setMatchCursor(0); }
+      }}>
+        <input ref={searchInputRef} className="text-input timeline-search-input" type="search" aria-label="在当前对话中搜索"
+          placeholder="搜索当前对话… (Enter 下一个)" value={searchQuery}
+          onChange={event => { setSearchQuery(event.target.value); setMatchCursor(0); }}
+          onKeyDown={event => {
+            if (event.key === 'Enter') { event.preventDefault(); moveSearchMatch(event.shiftKey ? -1 : 1); }
+          }} />
+        <span className="timeline-search-count" role="status">{searchMatches.length === 0 ? '0 / 0' : (matchCursor + 1) + ' / ' + searchMatches.length}{searchMatches.length > 0 ? ' · ' + totalMatchCount(searchMatches) + ' 处' : ''}</span>
+        <div className="timeline-search-actions">
+          <button type="button" className="btn small ghost" aria-label="上一个匹配项" title="上一个（Shift+Enter）" disabled={searchMatches.length === 0} onClick={() => moveSearchMatch(-1)}><Icon name="chevronUp" /></button>
+          <button type="button" className="btn small ghost" aria-label="下一个匹配项" title="下一个（Enter）" disabled={searchMatches.length === 0} onClick={() => moveSearchMatch(1)}><Icon name="chevronDown" /></button>
+          <button type="button" className="btn small ghost" aria-label="关闭搜索" title="关闭（Escape）" onClick={() => { setSearchOpen(false); setSearchQuery(''); setMatchCursor(0); }}><Icon name="x" /></button>
+        </div>
+      </div> : null}
       {targetEvent !== undefined && (!targetHasRow || unlocatedSeq === highlightSeq) ? <div className="timeline-inner trajectory-event-detail highlight" tabIndex={-1} data-testid="trajectory-event-detail">
         <p>事件 {targetEvent.seq} · {targetEvent.kind}：{targetHasRow ? '尚未在对话中定位到此记录' : '此记录没有独立的对话卡片'}，原始内容如下。</p>
         <pre>{JSON.stringify(targetEvent.data, null, 2)}</pre>
@@ -464,10 +526,10 @@ export function Timeline({ sessionId, highlightSeq, jumpRevision, onOpenDiff, on
           );
         })}
       </div>
-      {!stickToBottom ? <div className="timeline-jump-wrap" style={{ position: 'sticky', bottom: 12, zIndex: 5, display: 'flex', justifyContent: 'center', pointerEvents: 'none', marginTop: 8 }}>
+      {!stickToBottom ? <div className="timeline-jump-wrap">
         <button type="button" className="timeline-jump-bottom btn" aria-label={unreadCount > 0 ? '回到底部，' + unreadCount + ' 条新内容' : '回到底部'}
-          onClick={jumpToLatest} style={{ pointerEvents: 'auto', borderRadius: 999, background: 'var(--bg)', border: '1px solid var(--border-l2)', boxShadow: 'var(--shadow-pop)' }}>
-          回到底部{unreadCount > 0 ? '（' + unreadCount + '）' : ''}
+          onClick={jumpToLatest}>
+          <Icon name="chevronDown" size={14} /> 回到底部{unreadCount > 0 ? '（' + unreadCount + '）' : ''}
         </button>
       </div> : null}
     </div>

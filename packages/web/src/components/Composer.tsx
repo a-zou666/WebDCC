@@ -22,7 +22,7 @@ import { Icon } from './Icon.js';
 import { InputPreparationStore } from '../lib/input-preparation-store.js';
 import { DraftConflictError, DraftController } from '../lib/draft-controller.js';
 import { UploadController, type UploadKind } from '../lib/upload-controller.js';
-import { ComposerInputController, shouldSubmitComposerEnter, type ComposerInputCapabilities, type ComposerIntent, type PreparedPart } from '../lib/composer-input-controller.js';
+import { ComposerInputController, shouldSubmitComposerEnter, stepPromptHistory, type ComposerInputCapabilities, type ComposerIntent, type PreparedPart, type PromptHistoryState } from '../lib/composer-input-controller.js';
 import { SyncedInputDraftStore } from '../lib/synced-input-draft-store.js';
 import { AttachmentPreview } from './InputAttachments.js';
 import { SlashControl } from './SlashControl.js';
@@ -104,6 +104,9 @@ export function Composer({ mode, workspaceId }: ComposerProps): React.ReactEleme
   const [referencing, setReferencing] = useState(false);
   const autoReferenceAttempts = useRef(new Set<string>());
   const [draggingFiles, setDraggingFiles] = useState(false);
+  const dragDepth = useRef(0);
+  const promptHistory = useRef<PromptHistoryState>({ index: -1, draftBeforeHistory: '' });
+  const imeComposing = useRef(false);
   const [mention, setMention] = useState<MentionState>({ open: false, query: '', start: 0 });
   const replyRequest = useRef(0);
   const [files, setFiles] = useState<{ name: string; path: string }[]>([]);
@@ -223,7 +226,8 @@ export function Composer({ mode, workspaceId }: ComposerProps): React.ReactEleme
     return () => { active = false; };
   }, [agent, sessionId, session?.model, session?.reasoningEffort, session?.updatedAt]);
   useEffect(() => {
-    setText(''); setError(null); setMenu(null); setReadableSessionId(undefined); setMention({ open: false, query: '', start: 0 });
+    setText(''); promptHistory.current = { index: -1, draftBeforeHistory: '' }; dragDepth.current = 0; setDraggingFiles(false);
+    setError(null); setMenu(null); setReadableSessionId(undefined); setMention({ open: false, query: '', start: 0 });
     void controls.drafts.open(draftSessionId).catch(cause => setError(String(cause)));
     void controls.uploads.restore(draftSessionId).catch(cause => setError(String(cause)));
   }, [draftSessionId, controls]);
@@ -446,7 +450,8 @@ export function Composer({ mode, workspaceId }: ComposerProps): React.ReactEleme
     }
   }, [agent, draftSessionId, controls, preparationVersion, mode.kind, session]);
 
-  const updateText = (value: string): void => {
+  const updateText = (value: string, manual = true): void => {
+    if (manual) promptHistory.current = { index: -1, draftBeforeHistory: '' };
     setMenu(null);
     setText(value);
     persist(value);
@@ -671,19 +676,26 @@ export function Composer({ mode, workspaceId }: ComposerProps): React.ReactEleme
       <div className={`composer${draggingFiles ? ' is-file-dragover' : ''}`}
         onFocusCapture={() => setComposing(true)}
         onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setComposing(false); }}
+        onDragEnter={event => {
+          if (!event.dataTransfer.types.includes('Files')) return;
+          event.preventDefault(); dragDepth.current++; setDraggingFiles(true);
+        }}
         onDragOver={event => {
           if (!event.dataTransfer.types.includes('Files')) return;
-          event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; setDraggingFiles(true);
+          event.preventDefault(); event.dataTransfer.dropEffect = 'copy';
         }}
         onDragLeave={event => {
-          if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setDraggingFiles(false);
+          if (!event.dataTransfer.types.includes('Files')) return;
+          dragDepth.current = Math.max(0, dragDepth.current - 1);
+          if (dragDepth.current === 0) setDraggingFiles(false);
         }}
         onDrop={event => {
-          setDraggingFiles(false);
+          dragDepth.current = 0; setDraggingFiles(false);
           if (!event.dataTransfer.types.includes('Files')) return;
           event.preventDefault(); void attach(Array.from(event.dataTransfer.files));
         }}
       >
+        {draggingFiles ? <div className="composer-drop-overlay" role="status">松开以上传文件或图片</div> : null}
         {attachmentParts.length > 0 ? <div className="attachments" data-testid="composer-attachments">
           {attachmentParts.map((part, index) => {
             const task = part.uploadTaskId === undefined ? undefined : controls.uploads.get(part.uploadTaskId);
@@ -736,9 +748,38 @@ export function Composer({ mode, workspaceId }: ComposerProps): React.ReactEleme
             }
             void attach(files);
           }}
-          onCompositionStart={() => { compositionEndedAt.current = undefined; }}
-          onCompositionEnd={() => { compositionEndedAt.current = performance.now(); }}
+          onCompositionStart={() => { imeComposing.current = true; compositionEndedAt.current = undefined; }}
+          onCompositionEnd={() => { imeComposing.current = false; compositionEndedAt.current = performance.now(); }}
           onKeyDown={(event) => {
+            const field = event.currentTarget;
+            const nativeEvent = event.nativeEvent;
+            if (!slashOpen && !imeComposing.current && !nativeEvent.isComposing && nativeEvent.keyCode !== 229
+              && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && sessionId !== null) {
+              const atBoundary = event.key === 'ArrowUp'
+                ? (field.selectionStart === 0 && field.selectionEnd === 0) || text === '' || promptHistory.current.index >= 0
+                : (field.selectionStart === text.length && field.selectionEnd === text.length) || text === '' || promptHistory.current.index >= 0;
+              if (atBoundary) {
+                const prompts: string[] = [];
+                for (const item of store.getConversationEvents(sessionId)) {
+                  if (item.kind !== 'user.message') continue;
+                  const value = (item.data as { text?: unknown }).text;
+                  if (typeof value === 'string' && value !== '' && prompts[prompts.length - 1] !== value) prompts.push(value);
+                }
+                prompts.reverse();
+                if (prompts.length > 0) {
+                  event.preventDefault();
+                  const direction = event.key === 'ArrowUp' ? 'up' : 'down';
+                  const result = stepPromptHistory(promptHistory.current, direction, text, prompts);
+                  promptHistory.current = result.state;
+                  updateText(result.text, false);
+                  requestAnimationFrame(() => {
+                    const position = direction === 'up' ? 0 : result.text.length;
+                    field.setSelectionRange(position, position);
+                  });
+                  return;
+                }
+              }
+            }
             // Some IMEs clear isComposing on their confirmation Enter but
             // still identify that event with the IME key code 229.
             if (shouldSubmitComposerEnter(event.nativeEvent, compositionEndedAt.current, performance.now())) {
@@ -753,6 +794,7 @@ export function Composer({ mode, workspaceId }: ComposerProps): React.ReactEleme
         />
 
         <div className="composer-bar" ref={barRef}>
+          <span className="composer-hints">Enter 发送 · Shift+Enter 换行{text.length >= 1000 ? <span className="composer-char-count">{text.length.toLocaleString()} 字</span> : null}</span>
           {/* 附件 */}
           <span className="menu-anchor composer-attach">
             <button

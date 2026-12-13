@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FsListResponse, FsReadResponse } from '@webdcc/protocol';
 import { api } from '../lib/api.js';
+import { copyText } from '../lib/copy-text.js';
 import { useStoreVersion } from '../lib/hooks.js';
 import { store } from '../lib/store.js';
 import { agentText } from '../lib/agents.js';
@@ -106,6 +107,11 @@ function FilesView({ workspaceId, initialFile }: { workspaceId: string; initialF
   const [preview, setPreview] = useState<{ workspaceId: string; file: FsReadResponse } | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState('');
+  const [pathCopied, setPathCopied] = useState(false);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => { setFilter(''); }, [workspaceId, path]);
+  useEffect(() => () => { if (copyTimer.current !== null) clearTimeout(copyTimer.current); }, []);
   const setPath = (next: string): void => {
     if (preview !== null && !confirmFileEditorLeave(workspaceId, preview.file.path)) return;
     generation.current += 1;
@@ -118,6 +124,15 @@ function FilesView({ workspaceId, initialFile }: { workspaceId: string; initialF
   const [createError, setCreateError] = useState<string | null>(null);
   const [creatingEntry, setCreatingEntry] = useState(false);
   const creatingEntryRef = useRef(false);
+  const entries = listing !== null && 'entries' in listing ? listing.entries : [];
+  const filteredEntries = filter.trim() === '' ? entries : entries.filter(entry => entry.name.toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase()));
+  const currentPath = preview?.file.path ?? linkedFile ?? path;
+  const copyPath = async (): Promise<void> => {
+    if (!await copyText(currentPath || '.')) return;
+    setPathCopied(true);
+    if (copyTimer.current !== null) clearTimeout(copyTimer.current);
+    copyTimer.current = setTimeout(() => { setPathCopied(false); copyTimer.current = null; }, 1400);
+  };
   useEffect(() => {
     const epoch = ++generation.current;
     setLoading(true); setPreviewError(null);
@@ -154,6 +169,8 @@ function FilesView({ workspaceId, initialFile }: { workspaceId: string; initialF
               </button>
             </span>
           ))}
+        {preview !== null || linkedFile !== undefined ? <span> / {currentPath.split('/').at(-1)}</span> : null}
+        <button type="button" className="btn small files-breadcrumb-copy" aria-label="复制当前路径" onClick={() => void copyPath()}>{pathCopied ? '已复制路径' : '复制路径'}</button>
       </div>
       {linkedFile === undefined ? <div className="row-actions" style={{ marginBottom: 10 }}>
         <button type="button" className="btn small" onClick={() => { setCreating('file'); setNewName(''); setCreateError(null); }}>
@@ -196,8 +213,10 @@ function FilesView({ workspaceId, initialFile }: { workspaceId: string; initialF
         </form>
       ) : null}
       {listing !== null && 'entries' in listing ? (
+        <>
+        {entries.length > 6 ? <div className="files-filter-bar"><input className="text-input" type="search" aria-label="筛选当前目录文件" placeholder="筛选文件名…" value={filter} onChange={event => setFilter(event.target.value)} onKeyDown={event => { if (event.key === 'Escape' && filter !== '') { event.preventDefault(); setFilter(''); } }} /></div> : null}
         <ul className="file-list">
-          {listing.entries.map((entry) => (
+          {filteredEntries.map((entry) => (
             <li key={entry.path}>
               <button
                 type="button"
@@ -220,6 +239,8 @@ function FilesView({ workspaceId, initialFile }: { workspaceId: string; initialF
             </li>
           ))}
         </ul>
+        {!loading && filter.trim() !== '' && filteredEntries.length === 0 ? <p className="muted" role="status">没有匹配的文件。</p> : null}
+        </>
       ) : null}
       {!loading && previewError === null && listing !== null && 'entries' in listing && listing.entries.length === 0 ? <p className="muted">此文件夹为空。</p> : null}
       {preview !== null && preview.workspaceId === workspaceId ? <FileEditor key={`${workspaceId}:${preview.file.path}`} workspaceId={workspaceId} initial={preview.file} /> : null}

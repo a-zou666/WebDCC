@@ -11,7 +11,8 @@ import { MermaidDiagram } from './MermaidDiagram.js';
 import { SvgDiagram } from './SvgDiagram.js';
 import { remarkSvg } from '../lib/remark-svg.js';
 import { Icon } from './Icon.js';
-import { CopyAnswerButton } from './CopyAnswerButton.js';
+import { copyText } from '../lib/copy-text.js';
+import { extractCodeBlockInfo, extractTextFromChildren } from '../lib/code-block-utils.js';
 export const MarkdownWorkspace = createContext<string | undefined>(undefined);
 export const MarkdownSession = createContext<string | undefined>(undefined);
 const ArtifactEvent = createContext<number | undefined>(undefined);
@@ -34,16 +35,42 @@ function getHighlighter(): Promise<Highlighter> {
           langs: ['ts', 'tsx', 'js', 'json', 'bash', 'shell', 'markdown', 'python', 'css', 'html', 'yaml'],
         }),
       )
-      .then((highlighter) => ({ codeToHtml: (code, options) => highlighter.codeToHtml(code, options) }) as Highlighter)
+      .then((highlighter) => ({ codeToHtml: (code, options) => highlighter.codeToHtml(code, {
+        ...options,
+        transformers: [{ pre(node) {
+          this.addClassToHast(node, 'code-block');
+          node.properties.tabIndex = 0;
+          node.properties['aria-label'] = '代码块';
+          node.properties.style = `${node.properties.style ?? ''};border:0;border-radius:0;margin:0;max-width:100%`;
+        } }],
+      }) }) as Highlighter)
       .catch(cause => { highlighterPromise = null; throw cause; });
   }
   return highlighterPromise;
 }
 
-function CodeBlock({ code, language }: { code: string; language: string }): React.ReactElement {
+function CodeBlock({ code, language, lineCount }: { code: string; language: string; lineCount: number }): React.ReactElement {
   const [result, setResult] = useState<{ code: string; language: string; theme: string; html?: string }>();
-  const highlighted = useRef<HTMLDivElement>(null);
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copying' | 'copied' | 'failed'>('idle');
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const copyRequest = useRef(0);
   const [theme, setTheme] = useState<'github-light' | 'github-dark'>(() => currentCodeTheme());
+  useEffect(() => {
+    setCopyStatus('idle');
+    return () => {
+      copyRequest.current += 1;
+      clearTimeout(copyTimer.current);
+    };
+  }, [code]);
+  const copy = async (): Promise<void> => {
+    const request = ++copyRequest.current;
+    clearTimeout(copyTimer.current);
+    setCopyStatus('copying');
+    const copied = await copyText(code);
+    if (request !== copyRequest.current) return;
+    setCopyStatus(copied ? 'copied' : 'failed');
+    copyTimer.current = setTimeout(() => setCopyStatus('idle'), 2500);
+  };
   useEffect(() => {
     const update = (): void => setTheme(currentCodeTheme());
     const media = window.matchMedia?.('(prefers-color-scheme: dark)');
@@ -61,7 +88,7 @@ function CodeBlock({ code, language }: { code: string; language: string }): Reac
   }, []);
   useEffect(() => {
     let cancelled = false;
-    if (language === '') return undefined;
+    if (language === 'code') return undefined;
     void getHighlighter().then(instance => {
       if (!cancelled) setResult({ code, language, theme, html: instance.codeToHtml(code, { lang: language, theme }) });
     }).catch(() => { if (!cancelled) setResult({ code, language, theme }); });
@@ -71,17 +98,19 @@ function CodeBlock({ code, language }: { code: string; language: string }): Reac
   }, [code, language, theme]);
   const current = result?.code === code && result.language === language && result.theme === theme ? result : undefined;
   const html = current?.html;
-  useEffect(() => {
-    const pre = highlighted.current?.querySelector('pre');
-    if (pre) { pre.tabIndex = 0; pre.setAttribute('aria-label', '代码块'); }
-  }, [html]);
+  const copied = copyStatus === 'copied';
+  const copyLabel = copied ? '已复制' : copyStatus === 'failed' ? '复制失败' : '复制';
 
-  return <div style={{ minWidth: 0, maxWidth: '100%' }}>
-    <div className="file-preview-actions" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end' }}>
-      <CopyAnswerButton text={code} label="复制代码" />
+  return <div className="code-block-shell" style={{ minWidth: 0, maxWidth: '100%' }}>
+    <div className="code-block-header" style={{ flexWrap: 'wrap' }}>
+      <span className="code-block-lang">{language}</span>
+      {lineCount > 1 ? <span className="code-block-meta">{lineCount} 行</span> : null}
+      <button type="button" className="code-block-copy btn ghost small" style={{ marginLeft: lineCount > 1 ? undefined : 'auto' }} aria-label={copyStatus === 'idle' || copyStatus === 'copying' ? '复制代码' : copyLabel} disabled={copyStatus === 'copying'} onClick={() => void copy()}>
+        <Icon name={copied ? 'check' : 'copy'} size={13} /><span role="status" aria-live="polite">{copyLabel}</span>
+      </button>
     </div>
     {current && html === undefined ? <small className="muted">无法高亮此代码，已显示原文。</small> : null}
-    {html !== undefined ? <div ref={highlighted} className="code-block" style={{ minWidth: 0, maxWidth: '100%' }} dangerouslySetInnerHTML={{ __html: html }} /> : <pre className="code-block" tabIndex={0} aria-label="代码块" style={{ maxWidth: '100%', overflowX: 'auto' }}>
+    {html !== undefined ? <div style={{ minWidth: 0, maxWidth: '100%' }} dangerouslySetInnerHTML={{ __html: html }} /> : <pre className="code-block" tabIndex={0} aria-label="代码块" style={{ maxWidth: '100%', overflowX: 'auto', border: 0, borderRadius: 0, margin: 0 }}>
       <code>{code}</code>
     </pre>}
   </div>;
@@ -101,20 +130,20 @@ const markdownComponents: Components = {
     const sessionId = useContext(MarkdownSession);
     const seq = useContext(ArtifactEvent);
     const child = Children.toArray(children).find(isValidElement);
-    if (!isValidElement<{ className?: string; children?: ReactNode }>(child)) return <pre className="code-block" tabIndex={0} aria-label="代码块" style={{ maxWidth: '100%', overflowX: 'auto' }}>{children}</pre>;
-    const language = /language-(\S+)/.exec(child.props.className ?? '')?.[1] ?? '';
-    const code = String(child.props.children).replace(/\n$/, '');
+    const source = child ?? children;
+    const { language, lineCount } = extractCodeBlockInfo(source);
+    const code = extractTextFromChildren(source).replace(/(?:\r\n|\n|\r)$/, '');
     if (language === 'artifact' && sessionId !== undefined && seq !== undefined && node?.position?.start.offset !== undefined) {
       const form = parseArtifactForm(code);
       if (form !== undefined) return <Link className="artifact-delivery" aria-label={form.title} to="/s/$sid" params={{ sid: sessionId }} search={{ dock: `artifact:${seq}:${node.position.start.offset}` }}><Icon name="listChecks" size={24} /><span><strong>{form.title}</strong><small>交互表单</small></span><Icon name="chevronRight" size={16} /></Link>;
     }
-    return language === 'svg' ? <SvgDiagram source={code} /> : language === 'mermaid' ? <MermaidDiagram source={code} /> : <CodeBlock code={code} language={language} />;
+    return language === 'svg' ? <SvgDiagram source={code} /> : language === 'mermaid' ? <MermaidDiagram source={code} /> : <CodeBlock code={code} language={language} lineCount={lineCount} />;
   },
   code({ children }) {
     return <code className="inline-code">{children}</code>;
   },
   table({ node: _node, ...props }) {
-    return <div role="region" aria-label="表格" tabIndex={0} style={{ maxWidth: '100%', overflowX: 'auto' }}><table {...props} /></div>;
+    return <div className="md-table-wrap" role="region" aria-label="表格" tabIndex={0} style={{ minWidth: 0, maxWidth: '100%', overflowX: 'auto', overscrollBehaviorX: 'contain' }}><table {...props} /></div>;
   },
   a({ href, children }) {
     const workspaceId = useContext(MarkdownWorkspace);
