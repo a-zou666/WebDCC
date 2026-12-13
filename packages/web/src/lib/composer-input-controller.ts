@@ -13,6 +13,14 @@ export interface ComposerInputCapabilities {
   workspaceFileReferences?: boolean;
 }
 export interface PreparedComposerInput<Part = PreparedPart> { sessionId: string; text: string; contentParts: DraftContent<Part>; intent: ComposerIntent }
+export interface ComposerKeyEvent { key: string; shiftKey: boolean; isComposing: boolean; keyCode: number }
+/** Keep the committing Enter used by IMEs out of the send path. Safari can
+ * report compositionend before the matching keydown, so include that short
+ * event-ordering window alongside the browser's native composition flags. */
+export function shouldSubmitComposerEnter(event: ComposerKeyEvent, compositionEndedAt: number | undefined, now: number): boolean {
+  return event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229
+    && (compositionEndedAt === undefined || now - compositionEndedAt > 100);
+}
 /** One guard for clicks and Enter. A submission clears only its own unchanged
  * draft, after the caller confirms durable command acceptance. */
 export class ComposerInputController<Part extends PreparedPart = PreparedPart> {

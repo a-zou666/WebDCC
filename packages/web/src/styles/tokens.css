@@ -23,6 +23,8 @@
     'Helvetica Neue', Helvetica, Arial, sans-serif;
   --font-code: 'SF Mono', 'JetBrains Mono', 'Fira Code', Consolas, 'Liberation Mono', Menlo, Courier, 'PingFang SC',
     'Microsoft YaHei', monospace;
+  --font-sans: var(--font-text);
+  --font-mono: var(--font-code);
   --font-brand: 'Montserrat', var(--font-text);
 
   /* 圆角（dsw-radius-*） */
@@ -47,6 +49,7 @@
   --bg-strong: #ebeef2;
   --bg-overlay: #e9ecf2;
   --bg-mask: rgba(0, 0, 0, 0.24);
+  --focus-ring: #245fce;
 
   --hover: rgba(38, 49, 72, 0.06);
   --active: rgba(38, 49, 72, 0.1);
@@ -58,6 +61,7 @@
   --border-l4: rgba(0, 0, 0, 0.16);
 
   --text: #0f1115;
+  --text-primary: var(--text);
   --text-2: #43454a;
   --text-secondary: #61666b;
   /* DSH 的 tertiary 是 #81858c；小字号对比度不够，这里加深到 #6b7076 */
@@ -104,7 +108,8 @@
     --bg-muted: #2c2c2e;
     --bg-strong: #353638;
     --bg-overlay: #353638;
-    --bg-mask: rgba(0, 0, 0, 0.5);
+    --bg-mask: rgba(0, 0, 0, 0.64);
+    --focus-ring: #a9c5ff;
 
     --hover: rgba(255, 255, 255, 0.08);
     --active: rgba(255, 255, 255, 0.14);
@@ -158,7 +163,8 @@
   --bg-muted: #2c2c2e;
   --bg-strong: #353638;
   --bg-overlay: #353638;
-  --bg-mask: rgba(0, 0, 0, 0.5);
+  --bg-mask: rgba(0, 0, 0, 0.64);
+  --focus-ring: #a9c5ff;
   --hover: rgba(255, 255, 255, 0.08);
   --active: rgba(255, 255, 255, 0.14);
   --hover-accent: rgba(255, 255, 255, 0.24);

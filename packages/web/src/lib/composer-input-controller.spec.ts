@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { ComposerInputController, type ComposerInputCapabilities, type PreparedPart } from './composer-input-controller.js';
+import { ComposerInputController, shouldSubmitComposerEnter, type ComposerInputCapabilities, type PreparedPart } from './composer-input-controller.js';
 import { DraftController, type InputDraft } from './draft-controller.js';
 import { UploadController, UploadTaskConflictError, type UploadTask } from './upload-controller.js';
 
@@ -14,6 +14,20 @@ function controls() {
   const capability: ComposerInputCapabilities = { contentTypes: ['text', 'image', 'file'], inputModalities: ['text', 'image'], intents: ['send', 'queue', 'steer'], running: false };
   return { drafts, uploads, tasks, capability, composer: new ComposerInputController(drafts, uploads, () => capability) };
 }
+it('submits Enter variants without consuming IME commit keys or Shift+Enter newlines', () => {
+  const key = (overrides: Partial<{ key: string; shiftKey: boolean; isComposing: boolean; keyCode: number }> = {}) => ({
+    key: 'Enter', shiftKey: false, isComposing: false, keyCode: 13, ...overrides,
+  });
+  expect(shouldSubmitComposerEnter(key(), undefined, 1000)).toBe(true);
+  const ctrlEnter = { ...key(), ctrlKey: true };
+  expect(shouldSubmitComposerEnter(ctrlEnter, undefined, 1000)).toBe(true);
+  expect(shouldSubmitComposerEnter(key({ shiftKey: true }), undefined, 1000)).toBe(false);
+  expect(shouldSubmitComposerEnter(key({ keyCode: 13 }), 950, 1000)).toBe(false);
+  expect(shouldSubmitComposerEnter(key({ isComposing: true }), undefined, 1000)).toBe(false);
+  expect(shouldSubmitComposerEnter(key({ keyCode: 229 }), undefined, 1000)).toBe(false);
+  expect(shouldSubmitComposerEnter(key({ key: 'a' }), undefined, 1000)).toBe(false);
+  expect(shouldSubmitComposerEnter(key(), 899, 1000)).toBe(true);
+});
 it('click and Enter share the upload guard and cannot enqueue a missing attachment', async () => {
   const { drafts, uploads, tasks, composer } = controls(); await drafts.open('A');
   tasks.set('task', { id: 'task', sessionId: 'A', state: 'uploading', kind: 'image', name: 'a.png', mime: 'image/png', size: 1, sha256: 'a'.repeat(64), received: [], updatedAt: 1 });

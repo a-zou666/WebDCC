@@ -27,6 +27,8 @@ export function SessionHeader({ sessionId, dockSessionId, onOpenDockSession, onO
   const session = store.getSession(sessionId);
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState('');
+  const renameSubmitting = useRef(false);
+  const renameComposing = useRef(false);
   const [nativeOpen, setNativeOpen] = useState(false);
   const requestedNativeCommand = store.getNativeCommandRequest(sessionId);
   useEffect(() => { if (requestedNativeCommand !== undefined) setNativeOpen(true); }, [sessionId, requestedNativeCommand?.id]);
@@ -42,6 +44,8 @@ export function SessionHeader({ sessionId, dockSessionId, onOpenDockSession, onO
   useEffect(() => {
     copySource.current.generation++;
     setCopying(false); setCopyNotice(undefined); setManualCopy(undefined);
+    setMenu(null); setRenaming(false); setDraft(''); setNativeOpen(false);
+    renameSubmitting.current = false;
     return () => { copySource.current.generation++; };
   }, [sessionId]);
   const nativeDialogRef = useRef<HTMLDivElement>(null);
@@ -151,6 +155,8 @@ export function SessionHeader({ sessionId, dockSessionId, onOpenDockSession, onO
             style={{ flex: '1 1 auto', maxWidth: 420 }}
             onSubmit={(event) => {
               event.preventDefault();
+              if (renameComposing.current || renameSubmitting.current) return;
+              renameSubmitting.current = true;
               if (draft.trim() !== '') store.rename(sessionId, draft.trim());
               setRenaming(false);
             }}
@@ -158,7 +164,7 @@ export function SessionHeader({ sessionId, dockSessionId, onOpenDockSession, onO
             <label className="visually-hidden" htmlFor="rename-input">
               会话标题
             </label>
-            <input id="rename-input" autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} onBlur={() => setRenaming(false)} className="text-input" />
+            <input id="rename-input" autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} onCompositionStart={() => { renameComposing.current = true; }} onCompositionEnd={() => { renameComposing.current = false; }} onKeyDown={event => { if (event.key === 'Enter' && (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || renameComposing.current)) event.preventDefault(); }} onBlur={() => { setRenaming(false); renameSubmitting.current = false; }} className="text-input" />
           </form>
         ) : (
           <button

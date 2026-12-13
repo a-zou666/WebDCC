@@ -27,43 +27,78 @@ export class SyncConnection {
   private lastMessageAt = 0;
   private reconnectTimer: NodeJS.Timeout | null = null;
   private deadTimer: NodeJS.Timeout | null = null;
+  private connectTimer: NodeJS.Timeout | null = null;
+  private connectingSince = 0;
   private stopped = false;
+  private listenersAttached = false;
+  private browserOffline = false;
+  private readonly handleOnline = (): void => { this.browserOffline = false; this.reconnectNow(); };
+  private readonly handleOffline = (): void => {
+    this.browserOffline = true;
+    if (this.reconnectTimer !== null) clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
+    if (this.connectTimer !== null) clearTimeout(this.connectTimer);
+    this.connectTimer = null;
+    const socket = this.socket;
+    this.socket = null;
+    if (this.deadTimer !== null) clearInterval(this.deadTimer);
+    this.deadTimer = null;
+    socket?.close();
+    this.options.onState('offline', this.attempt);
+  };
+  private readonly handleVisibility = (): void => { if (document.visibilityState === 'visible') this.reconnectNow(); };
+  private readonly handleFocus = (): void => this.reconnectNow();
   private readonly subscriptions = new Map<string, number>();
 
   constructor(private readonly options: SyncConnectionOptions) {}
 
   start(): void {
+    if (!this.stopped && this.listenersAttached) return;
     this.stopped = false;
+    this.browserOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    if (!this.listenersAttached) {
+      window.addEventListener('online', this.handleOnline);
+      window.addEventListener('offline', this.handleOffline);
+      document.addEventListener('visibilitychange', this.handleVisibility);
+      window.addEventListener('focus', this.handleFocus);
+      this.listenersAttached = true;
+    }
+    if (this.browserOffline) { this.options.onState('offline', this.attempt); return; }
     this.connect();
-    window.addEventListener('online', () => this.reconnectNow());
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') this.reconnectNow();
-    });
-    window.addEventListener('focus', () => this.reconnectNow());
   }
 
   stop(): void {
     this.stopped = true;
+    window.removeEventListener('online', this.handleOnline);
+    window.removeEventListener('offline', this.handleOffline);
+    document.removeEventListener('visibilitychange', this.handleVisibility);
+    window.removeEventListener('focus', this.handleFocus);
+    this.listenersAttached = false;
     if (this.reconnectTimer !== null) clearTimeout(this.reconnectTimer);
     if (this.deadTimer !== null) clearInterval(this.deadTimer);
+    if (this.connectTimer !== null) clearTimeout(this.connectTimer);
     this.reconnectTimer = null;
     this.deadTimer = null;
+    this.connectTimer = null;
     const socket = this.socket;
     this.socket = null;
     socket?.close();
   }
 
   get state(): ConnectionState {
+    if (this.browserOffline) return 'offline';
     if (this.socket?.readyState === WebSocket.OPEN) return 'online';
     return this.attempt === 0 ? 'connecting' : 'reconnecting';
   }
 
   private connect(): void {
-    if (this.stopped) return;
+    if (this.stopped || this.browserOffline) return;
     if (this.reconnectTimer !== null) clearTimeout(this.reconnectTimer);
     if (this.deadTimer !== null) clearInterval(this.deadTimer);
+    if (this.connectTimer !== null) clearTimeout(this.connectTimer);
     this.reconnectTimer = null;
     this.deadTimer = null;
+    this.connectTimer = null;
     const previous = this.socket;
     this.socket = null;
     previous?.close();
@@ -71,9 +106,21 @@ export class SyncConnection {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const socket = new WebSocket(`${protocol}//${window.location.host}/api/ws`);
     this.socket = socket;
+    this.connectingSince = Date.now();
+    this.connectTimer = setTimeout(() => {
+      if (this.stopped || this.socket !== socket || socket.readyState !== WebSocket.CONNECTING) return;
+      this.connectTimer = null;
+      this.socket = null;
+      socket.close();
+      if (this.deadTimer !== null) clearInterval(this.deadTimer);
+      this.deadTimer = null;
+      if (!this.browserOffline) this.scheduleReconnect();
+    }, 20_000);
 
     socket.addEventListener('open', () => {
       if (this.stopped || this.socket !== socket) return;
+      if (this.connectTimer !== null) clearTimeout(this.connectTimer);
+      this.connectTimer = null;
       this.attempt = 0;
       this.lastMessageAt = Date.now();
       this.options.onState('online', 0);
@@ -115,9 +162,12 @@ export class SyncConnection {
     socket.addEventListener('close', () => {
       if (this.stopped || this.socket !== socket) return;
       this.socket = null;
+      if (this.connectTimer !== null) clearTimeout(this.connectTimer);
+      this.connectTimer = null;
       if (this.deadTimer !== null) clearInterval(this.deadTimer);
       this.deadTimer = null;
-      this.scheduleReconnect();
+      if (this.browserOffline) this.options.onState('offline', this.attempt);
+      else this.scheduleReconnect();
     });
 
     socket.addEventListener('error', () => {
@@ -140,11 +190,18 @@ export class SyncConnection {
   }
 
   reconnectNow(): void {
-    if (this.stopped) return;
+    if (this.stopped || this.browserOffline) return;
     if (this.socket?.readyState === WebSocket.OPEN) return;
+    if (this.socket?.readyState === WebSocket.CONNECTING && Date.now() - this.connectingSince < 10_000) return;
+    if (this.socket?.readyState === WebSocket.CONNECTING) {
+      const stale = this.socket;
+      this.socket = null;
+      if (this.connectTimer !== null) clearTimeout(this.connectTimer);
+      this.connectTimer = null;
+      stale.close();
+    }
     if (this.reconnectTimer !== null) clearTimeout(this.reconnectTimer);
     this.reconnectTimer = null;
-    this.attempt = 0;
     this.connect();
   }
 

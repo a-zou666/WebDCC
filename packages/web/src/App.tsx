@@ -396,7 +396,7 @@ function SessionPage(): React.ReactElement {
 
   return (
     <div className={`session-page ${browser ? 'has-browser' : ''} ${dock ? 'has-dock' : ''}`}>
-      <ErrorBoundary label="session-header">
+      <ErrorBoundary resetKey={sid} label="session-header">
         <SessionHeader
           sessionId={mainId}
           dockSessionId={dockSessionId ?? null}
@@ -412,7 +412,7 @@ function SessionPage(): React.ReactElement {
       </ErrorBoundary>
       <div className="session-columns">
         <main className="main" data-testid="main-column">
-          <ErrorBoundary label="main-column">
+          <ErrorBoundary resetKey={mainId} label="main-column">
             <RelayBar sessionId={mainId} onOpen={(id) => openSession(id)} onCompare={(id) => openSession(mainId, id)} />
             {session?.agent === 'codex' ? <WatchdogBar sessionId={mainId} /> : null}
             {located === undefined ? null : <div className="reading-location" role="status"><Icon name="target" size={14} /><span>已定位原消息</span><button type="button" className="link-button" onClick={() => {
@@ -444,7 +444,7 @@ function SessionPage(): React.ReactElement {
         }} />
         {browser ? <><PanelResizeHandle key={`artifacts:${mainId}`} panel="artifacts" label="调整成果栏宽度" /><ArtifactCatalog key={mainId} sessionId={mainId} resetSeq={session?.conversation?.resetSeq ?? 0} onClose={() => openSession(mainId)} onLocate={locate} /></> : null}
         {dock !== null ? (
-          <ErrorBoundary label="dock">
+          <ErrorBoundary resetKey={JSON.stringify([mainId, dock])} label="dock">
             <PanelResizeHandle panel="dock" label="调整停靠区宽度" />
             <Dock
               state={dock}

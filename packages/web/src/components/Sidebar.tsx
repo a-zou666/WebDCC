@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { WorkspaceDto } from '@webdcc/protocol';
 import { useStoreVersion } from '../lib/hooks.js';
 import { store, type SessionMeta } from '../lib/store.js';
@@ -43,6 +43,33 @@ export function Sidebar({
   const [theme, setTheme] = useState<Theme>(() => readTheme());
   const [workspaceAction, setWorkspaceAction] = useState<WorkspaceDto>();
   const [showArchivedWorkspaces, setShowArchivedWorkspaces] = useState(false);
+  const sidebarRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!store.drawerOpen || !window.matchMedia('(max-width: 767px)').matches) return;
+    const sidebar = sidebarRef.current;
+    const previous = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const entries = (): HTMLElement[] => sidebar === null ? [] : [...sidebar.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), input:not(:disabled)')].filter(item => item.getClientRects().length > 0);
+    const frame = requestAnimationFrame(() => entries()[0]?.focus({ preventScroll: true }));
+    const keydown = (event: KeyboardEvent): void => {
+      // Nested dialogs and menus own Escape while they are open.
+      if (document.querySelector('[role="dialog"][aria-modal="true"], .session-row-actions')) return;
+      if (event.key === 'Escape') { event.preventDefault(); store.setDrawer(false); return; }
+      if (event.key !== 'Tab' || sidebar === null) return;
+      const items = entries(), first = items[0], last = items.at(-1);
+      if (!sidebar.contains(document.activeElement) || event.shiftKey && document.activeElement === first || !event.shiftKey && document.activeElement === last) {
+        event.preventDefault(); (event.shiftKey ? last : first)?.focus();
+      }
+    };
+    document.addEventListener('keydown', keydown);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('keydown', keydown);
+      document.body.style.overflow = overflow;
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
+    };
+  }, [store.drawerOpen]);
   const activeWorkspaces = workspaces.filter(workspace => !workspace.archived);
   const archivedWorkspaces = workspaces.filter(workspace => workspace.archived);
   const sessions = store.getSessions();
@@ -71,17 +98,17 @@ export function Sidebar({
 
   if (collapsed) {
     return (
-      <aside className="sidebar collapsed" data-testid="sidebar" aria-label="会话">
+      <aside ref={sidebarRef} className="sidebar collapsed" data-testid="sidebar" aria-label="会话">
         <button type="button" className="icon-btn" onClick={onToggle} aria-label="展开侧边栏" title="展开侧边栏">
           <Icon name="panelLeft" size={18} />
         </button>
-        <Link to="/new" search={{}} className="icon-btn" aria-label="新会话" title="新会话">
+        <Link to="/new" search={{}} className="icon-btn" aria-label="新会话" title="新会话" onClick={() => onNavigate?.()}>
           <Icon name="plusCircle" size={18} />
         </Link>
-        <Link to="/settings/providers" className="icon-btn" aria-label="Agent 与 Provider" title="Agent 与 Provider">
+        <Link to="/settings/providers" className="icon-btn" aria-label="Agent 与 Provider" title="Agent 与 Provider" onClick={() => onNavigate?.()}>
           <Icon name="sliders" size={18} />
         </Link>
-        <Link to="/settings/watchdog" className="icon-btn" aria-label="Watchdog 看门狗" title="Watchdog 看门狗"><Icon name="shield" size={18} /></Link>
+        <Link to="/settings/watchdog" className="icon-btn" aria-label="Watchdog 看门狗" title="Watchdog 看门狗" onClick={() => onNavigate?.()}><Icon name="shield" size={18} /></Link>
         <button type="button" className="icon-btn" onClick={toggleTheme} aria-label="切换亮暗色" title={theme === 'dark' ? '切换到亮色' : '切换到暗色'}>
           <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
         </button>
@@ -91,9 +118,9 @@ export function Sidebar({
   }
 
   return (
-    <aside className="sidebar" data-testid="sidebar" aria-label="会话">
+    <aside ref={sidebarRef} className="sidebar" data-testid="sidebar" aria-label="会话">
       <div className="sidebar-top">
-        <Link to="/" className="brand" aria-label="WebDCC 首页">
+        <Link to="/" className="brand" aria-label="WebDCC 首页" onClick={() => onNavigate?.()}>
           <span className="brand-word">WebDCC</span>
           <span className="brand-tag">3 HARNESS</span>
         </Link>

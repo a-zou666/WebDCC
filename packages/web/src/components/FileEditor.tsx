@@ -25,6 +25,12 @@ function putDraft(key: string, value: Draft | null): void {
     window.addEventListener('beforeunload', event => { if (hasDrafts()) { event.preventDefault(); event.returnValue = ''; } });
   }
 }
+export function hasUnsavedFileDrafts(): boolean { return hasDrafts(); }
+export function confirmFileEditorLeave(workspaceId: string, path?: string): boolean {
+  const draft = path === undefined ? undefined : getDraft(`${workspaceId}:${path}`);
+  if (draft === undefined || draft.content === normalise(draft.baseContent)) return true;
+  return window.confirm('此文件有未保存的编辑，草稿已暂存。离开后仍可重新打开文件恢复草稿，继续吗？');
+}
 function getDraft(key: string): Draft | undefined {
   const cached = drafts.get(key);
   if (cached !== undefined) return cached;
@@ -52,10 +58,13 @@ export function FileEditor({ workspaceId, initial }: { workspaceId: string; init
   const [view, setView] = useState<'preview' | 'source'>(cached === undefined ? 'preview' : 'source');
   const [previewExternal, setPreviewExternal] = useState(false);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const operation = useRef(0);
   const [error, setError] = useState<string | null>(() => cached !== undefined && cached.version !== initial.version ? '磁盘文件已更新，保留了你的未保存编辑。' : null);
   const [saved, setSaved] = useState(false);
   const textRef = useRef(text); textRef.current = text;
   const fileRef = useRef(file); fileRef.current = file;
+  const section = useRef<HTMLElement>(null);
   const dirty = text !== normalise(file.content);
   const image = isImageUrl(file.path);
   const html = /\.html?$/i.test(file.path);
@@ -70,6 +79,16 @@ export function FileEditor({ workspaceId, initial }: { workspaceId: string; init
     if (textRef.current !== normalise(fileRef.current.content)) { setError('磁盘文件已更新，保留了你的未保存编辑。'); return; }
     setFile(initial); setText(normalise(initial.content)); textRef.current = normalise(initial.content);
   }, [initial]);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (section.current?.contains(event.target as Node) && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's' && textRef.current !== normalise(fileRef.current.content)) {
+        event.preventDefault();
+        void save();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => { operation.current += 1; window.removeEventListener('keydown', onKeyDown); };
+  }, []);
 
   const update = (value: string): void => {
     setText(value); textRef.current = value; setSaved(false);
@@ -77,33 +96,37 @@ export function FileEditor({ workspaceId, initial }: { workspaceId: string; init
     putDraft(key, value === normalise(base.content) || base.version === undefined ? null : { version: base.version, baseContent: base.content, content: value });
   };
   const save = async (): Promise<void> => {
-    if (saving || !file.editable || file.version === undefined || !dirty) return;
+    if (savingRef.current || !fileRef.current.editable || fileRef.current.version === undefined || textRef.current === normalise(fileRef.current.content)) return;
     const sent = textRef.current; const base = fileRef.current;
     if (base.version === undefined) return;
-    setSaving(true); setError(null); setSaved(false);
+    const run = ++operation.current;
+    savingRef.current = true; setSaving(true); setError(null); setSaved(false);
     try {
       const result = await api.saveWorkspaceFile(workspaceId, { path: base.path, content: sent, version: base.version });
       if (typeof result.version !== 'string' || typeof result.content !== 'string') throw new Error('保存响应缺少文件版本');
+      if (run !== operation.current) return;
       const latest = getDraft(key)?.content ?? textRef.current;
       const remaining = latest === sent ? normalise(result.content) : latest;
       putDraft(key, remaining === normalise(result.content) ? null : { version: result.version, baseContent: result.content, content: remaining });
       setFile(result); fileRef.current = result; setText(remaining); textRef.current = remaining; setSaved(true);
     } catch (cause) {
-      setError((cause as { status?: number }).status === 409 ? '文件已被外部修改，保留了你的编辑内容。请重新加载后再保存。' : `保存失败：${cause instanceof Error ? cause.message.replace(/^\d+ /, '') : String(cause)}`);
-    } finally { setSaving(false); }
+      if (run === operation.current) setError((cause as { status?: number }).status === 409 ? '文件已被外部修改，保留了你的编辑内容。请重新加载后再保存。' : `保存失败：${cause instanceof Error ? cause.message.replace(/^\d+ /, '') : String(cause)}`);
+    } finally { if (run === operation.current) { savingRef.current = false; setSaving(false); } }
   };
   const reload = async (leaveEditing = false): Promise<void> => {
     if (dirty && !window.confirm('重新加载将放弃这份未保存的编辑，继续吗？')) return;
+    const run = ++operation.current;
     try {
       const result = await api.fs(workspaceId, file.path);
       if (!('content' in result)) throw new Error('路径已变成目录');
+      if (run !== operation.current) return;
       putDraft(key, null); setFile(result); fileRef.current = result; setText(normalise(result.content)); textRef.current = normalise(result.content); setError(null); setSaved(false);
       if (leaveEditing) setEditing(false);
-    } catch (cause) { setError(`读取失败：${cause instanceof Error ? cause.message.replace(/^\d+ /, '') : String(cause)}`); }
+    } catch (cause) { if (run === operation.current) setError(`读取失败：${cause instanceof Error ? cause.message.replace(/^\d+ /, '') : String(cause)}`); }
   };
 
   return (
-    <section className="file-preview" data-testid="file-preview">
+    <section ref={section} className="file-preview" data-testid="file-preview">
       <div className="file-editor-head">
         <span className="file-editor-name">{file.path}</span>
         {dirty ? <span className="muted" role="status">未保存 · 草稿已暂存</span> : saved ? <span className="muted" role="status">已保存</span> : null}
@@ -123,7 +146,7 @@ export function FileEditor({ workspaceId, initial }: { workspaceId: string; init
         : binary ? <p className="muted">此文件不支持页内预览，可直接下载。</p>
         : diagram && view === 'preview' ? <MermaidDiagram source={text} />
         : markdown && view === 'preview' ? <MarkdownWorkspace.Provider value={workspaceId}><Markdown text={text} /></MarkdownWorkspace.Provider>
-        : editing ? <textarea className="text-input file-editor-input" aria-label={`编辑 ${file.path}`} value={text} spellCheck={false} wrap="off" readOnly={!file.editable} onChange={event => update(event.target.value)} onKeyDown={event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); void save(); } }} />
+        : editing ? <textarea className="text-input file-editor-input" aria-label={`编辑 ${file.path}`} value={text} spellCheck={false} wrap="off" readOnly={!file.editable} onChange={event => update(event.target.value)} />
         : file.content === '' ? <p className="muted">文件为空</p> : <pre className="code-block" tabIndex={0}><code>{file.content}</code></pre>}
     </section>
   );

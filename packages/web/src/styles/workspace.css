@@ -1,5 +1,10 @@
 /* Approved UI review, 2026-12-01. Shared layout; native state and controls keep
    their existing identities. Each pane owns one primary reading surface. */
+html, body, #root { min-width: 0; min-height: 0; height: 100%; }
+.app-shell { height: 100vh; height: 100dvh; min-width: 0; }
+:focus-visible, .text-input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.sidebar, .main, .dock, .session-browser, .settings-workspace, .session-page, .session-columns { min-width: 0; min-height: 0; }
+.session-columns > .main, .session-columns > .dock, .session-columns > .session-browser { min-width: 0; min-height: 0; }
 .sidebar { flex-basis: var(--panel-width, 232px); width: var(--panel-width, 232px); }
 .sidebar-top { min-height: 66px; padding: 18px 14px; gap: 6px; }
 .brand-word { font-size: 21px; letter-spacing: -.6px; }
@@ -69,7 +74,7 @@
 .browser-title { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 14px; }
 .browser-title .spacer { flex: 1; }
 .browser-search { display: flex; align-items: center; gap: 9px; border: 1px solid var(--border-l2); border-radius: 9px; padding: 0 10px; color: var(--text-tertiary); }
-.browser-search:focus-within { outline: 2px solid var(--brand-muted); }
+.browser-search:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .browser-search input { min-width: 0; width: 100%; padding: 10px 0; border: 0; background: transparent; color: var(--text); outline: none; font: inherit; font-size: 12px; }
 .browser-meta { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text-tertiary); margin-top: 12px; }
 .browser-list { flex: 1; min-height: 0; overflow: auto; padding: 8px 12px 24px; overscroll-behavior: contain; }
@@ -98,10 +103,10 @@
 .artifact-tile > button { display: flex; align-items: center; gap: 6px; padding: 0 16px 14px; font-size: 11px; }
 .reading-location { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 9px 18px; flex-wrap: wrap; font-size: 11px; color: var(--brand); border-bottom: 1px solid var(--border-l1); }
 .answer-copy-dialog { color: var(--text); border: 1px solid var(--border-l2); margin: auto; }
-.answer-copy-dialog::backdrop { background: rgba(0, 0, 0, .4); }
+.answer-copy-dialog::backdrop { background: var(--bg-mask); }
 .uploaded-file-preview.modal { width: min(1100px, calc(100vw - 32px)); height: min(840px, calc(100dvh - 32px)); max-height: none; padding: 0; display: flex; flex-direction: column; gap: 0; overflow: hidden; color: var(--text); border: 1px solid var(--border-l2); margin: auto; }
 .uploaded-file-preview:not([open]) { display: none; }
-.uploaded-file-preview::backdrop { background: rgba(0, 0, 0, .4); }
+.uploaded-file-preview::backdrop { background: var(--bg-mask); }
 .uploaded-preview-head { display: flex; flex: none; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border-l1); }
 .uploaded-preview-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .uploaded-preview-head > a, .uploaded-preview-head > button { flex: none; }
@@ -134,6 +139,7 @@
 .provider-facts { padding-block: 14px; }
 .model-row { padding-block: 15px; }
 .modal { border-radius: 16px; padding: 26px; }
+.modal { max-height: 86vh; max-height: 86dvh; }
 .modal h2 { font-size: 20px; }
 .text-input { border-radius: 8px; }
 .new-session-page .home { max-width: none; }
@@ -182,7 +188,8 @@
   .header-actions .btn .label { display: none; }
 }
 @media (max-width: 767px) {
-  .sidebar { width: 285px; }
+  .app-shell { padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+  .sidebar { width: min(285px, 100vw); height: 100vh; height: 100dvh; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
   .sidebar.collapsed { width: 56px; }
   .session-header { min-height: 58px; padding: 7px 10px; }
   .session-header-row { gap: 5px; }
@@ -223,7 +230,14 @@
   .modal { padding: 20px; }
   .reading-location { font-size: 10px; gap: 9px; }
 }
-@media (prefers-reduced-motion: reduce) { .session-browser *, .dock * { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 @media (max-height: 600px) {
   .sidebar { overflow-y: auto; overscroll-behavior-y: contain; }
   .sidebar > * { flex-shrink: 0; }
