@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "coordinatorId": "/root@codex-resume-01M9K12RSBZP08HZQFSSDR8C45",
-  "coordinationEpoch": 2,
-  "ledgerRevision": 41,
-  "baseCommit": "acf6847273f5415ce7ad0ad6db3dbdeb924d4c5f",
-  "updatedAt": "2026-12-12T19:56:38Z",
+  "coordinatorId": "/root@codex-thread-01a268ac-3a0d-76e1-8480-c7187590c268",
+  "coordinationEpoch": 3,
+  "ledgerRevision": 46,
+  "baseCommit": "e9bf8df8c2e1a21714e42dec057ebcedf8585388",
+  "updatedAt": "2026-12-13T13:58:24Z",
   "claims": [
     {
       "taskId": "WD-001",
@@ -188,10 +188,10 @@
       "issuedAt": "2026-12-11T19:44:30Z",
       "expiresAt": "2026-12-12T22:00:28Z",
       "renewBy": "2026-12-12T19:35:28Z",
-      "status": "active",
-      "lastCheckpoint": "Post-merge CI run 48965949081 passed all jobs. #789 closed as non-reproduced; target session-settings.spec.ts passed 8/8 with out-of-process bundle. PR #777 updated onto merge commit 390b290; run 49009610024 currently rerunning only Browser 4/4 after a single flaky mobile continuation-panel timeout. No product source changes in wd003; next read #777 rerun, merge if green, then continue the dependency queue.",
+      "status": "expired",
+      "lastCheckpoint": "Previous session claim lease expired 2026-12-12T10:04:57Z. At takeover, target worktree wd003 was clean and no Vitest/Playwright or active task agent was running. Current CI observations and target reproductions were recorded on #729; a fresh attempt was issued under coordination epoch 3.",
       "checkpointAt": "2026-12-12T19:00:28Z",
-      "expiryAction": "reconcile_before_reassignment",
+      "expiryAction": "reconciled_handoff_previous_session_blocked_no_active_writer_or_test_process",
       "mergeAuthority": "designated integrator only with existing user authority",
       "deploymentAuthorityAdded": false,
       "externalMessageAuthorityAdded": false,
@@ -234,7 +234,8 @@
           "temporaryEdits": "restored byte-for-byte",
           "productionServicePid": "248808"
         }
-      }
+      },
+      "reconciledAt": "2026-12-13T13:58:24Z"
     },
     {
       "taskId": "WD-004",
@@ -354,10 +355,10 @@
       "issuedAt": "2026-12-12T19:56:38Z",
       "expiresAt": "2026-12-12T22:56:38Z",
       "renewBy": "2026-12-12T20:31:38Z",
-      "status": "active",
-      "lastCheckpoint": "Claim for WD-006/#709. Scope is to review and integrate the existing independent IndexedDB upload-task CAS PR after updating its base to current main 8ba5407. Preserve CAS authority on conflict and unchanged-file boundaries. Validate independent IndexedDB connections, stale failure after completion, missing revision compatibility, cancel/refresh/controller rebuild and no-WebLocks. Only close #709/#732 after exact merged head, required CI, target evidence and independent behavior review. No deployment until release gates.",
+      "status": "completed",
+      "lastCheckpoint": "PR #709 merged as 02598f3f. Rebasing to current main produced target IndexedDB race 1/1, upload/controller/proxy unit tests 16/16, typecheck/ESLint pass, and all 10 required GitHub checks pass on 8240245b.",
       "checkpointAt": "2026-12-12T19:56:38Z",
-      "expiryAction": "stop_and_reconcile_before_reassignment",
+      "expiryAction": "completed_pr709_merged_after_current_main_ci_and_target_browser_indexeddb_acceptance",
       "mergeAuthority": "designated integrator under user authorization; this task does not yet grant merge until candidate and CI/review are verified",
       "deploymentAuthorityAdded": false,
       "relatedPullRequest": 709,
@@ -365,7 +366,226 @@
       "evidence": {
         "initialHead": "665a31bd5872369d622d08ff760360a78b894f15",
         "previousCI": "run 48610109382 failed browser shards 2/4 and 4/4 on old base; rerun after latest base required"
-      }
+      },
+      "completedAt": "2026-12-13T08:19:57Z",
+      "pullRequestState": "merged",
+      "mergeCommit": "02598f3fca487f5c1ac5faeb7181a044102c79f5"
+    },
+    {
+      "taskId": "WD-001",
+      "attemptId": "b30760c8-f4ba-4d56-b987-4649c566d417",
+      "attemptNumber": 2,
+      "claimId": "claim-WD-001-b30760c8-f4ba-4d56-b987-4649c566d417",
+      "requestId": "wd-001-resume-20261213T135824Z",
+      "taskContractRevision": "sha256:4bec5a7a685fe8a8d5e215eebc5123bc8a8d0ddb1c445af03d7dd3041cc392f9",
+      "coordinationMode": "coordinator_ledger",
+      "coordinatorId": "/root@codex-thread-01a268ac-3a0d-76e1-8480-c7187590c268",
+      "coordinationEpoch": 3,
+      "owner": {
+        "agentId": "/root@codex-thread-01a268ac-3a0d-76e1-8480-c7187590c268",
+        "sessionReference": "goal:01a26d65-49f1-7363-9216-eb4704d0de43",
+        "identityVerifiedBy": "current Codex session is the sole coordinator after explicit user handoff; previous lease expired and active writer/process audit passed"
+      },
+      "repoIdentity": {
+        "remoteUrl": "https://github.com/codezzzsleep/WebDCC.git",
+        "canonicalGitCommonDir": "/root/WebDCC/.git"
+      },
+      "baseCommit": "e9bf8df8c2e1a21714e42dec057ebcedf8585388",
+      "scope": {
+        "allowedPaths": [
+          "AGENTS.md",
+          "README.md",
+          "SPEC.md",
+          "docs/ui-harness.md",
+          "docs/deploy.md",
+          "docs/specs/SPEC-M8.md",
+          "docs/specs/SPEC-M9.md",
+          "web_review/WebDCC_NATIVE_PARITY_SPEC.md",
+          "web_review/WebDCC_IMPLEMENTATION_CONSTRAINTS.md",
+          "web_review/IMPLEMENTATION_PROGRESS.md",
+          "docs/product/DECISIONS.md",
+          "docs/product/CURRENT-BASELINE.json"
+        ],
+        "proposedPaths": [
+          "docs/product/DECISIONS.md",
+          "docs/product/CURRENT-BASELINE.json"
+        ],
+        "exclusiveResources": [
+          "product-contract"
+        ],
+        "overlapCheckEvidence": "origin/main e9bf8df; current open issue/PR inventory refreshed 2026-12-13; no active source writer after takeover; disjoint resource locks recorded for WD-001."
+      },
+      "workspace": {
+        "worktreePath": "/root/WebDCC-worktrees/product-baseline-20261213",
+        "branch": "docs/product-baseline-current-20261213",
+        "executionHost": "root",
+        "targetEvidenceHost": "1.95.205.126"
+      },
+      "issuedAt": "2026-12-13T13:58:24Z",
+      "expiresAt": "2026-12-13T16:58:24Z",
+      "renewBy": "2026-12-13T14:28:24Z",
+      "status": "active",
+      "lastCheckpoint": "Refresh accepted product authority/current baseline after current GitHub, PR and target read-back; no product code.",
+      "mergeAuthority": "designated integrator only with existing user authority",
+      "deploymentAuthorityAdded": false,
+      "externalMessageAuthorityAdded": false,
+      "pullRequest": 779,
+      "pullRequestState": "open_rebased_ci_pending"
+    },
+    {
+      "taskId": "WD-003",
+      "attemptId": "1ba90f4c-1a71-49f9-86d1-931d257902f1",
+      "attemptNumber": 2,
+      "claimId": "claim-WD-003-1ba90f4c-1a71-49f9-86d1-931d257902f1",
+      "requestId": "wd-003-resume-20261213T135824Z",
+      "taskContractRevision": "sha256:34256fdcb9c4a08dd4a451bfdc625f1035671be8591c3988488298cd5f3a552a",
+      "coordinationMode": "coordinator_ledger",
+      "coordinatorId": "/root@codex-thread-01a268ac-3a0d-76e1-8480-c7187590c268",
+      "coordinationEpoch": 3,
+      "owner": {
+        "agentId": "/root@codex-thread-01a268ac-3a0d-76e1-8480-c7187590c268",
+        "sessionReference": "goal:01a26d65-49f1-7363-9216-eb4704d0de43",
+        "identityVerifiedBy": "current Codex session is the sole coordinator after explicit user handoff; previous lease expired and active writer/process audit passed"
+      },
+      "repoIdentity": {
+        "remoteUrl": "https://github.com/codezzzsleep/WebDCC.git",
+        "canonicalGitCommonDir": "/root/WebDCC/.git"
+      },
+      "baseCommit": "e9bf8df8c2e1a21714e42dec057ebcedf8585388",
+      "scope": {
+        "allowedPaths": [
+          "browser-tests/session-settings.spec.ts",
+          "browser-tests/native-model-recovery.spec.ts",
+          "browser-tests/slash-commands.spec.ts",
+          ".github/workflows/ci.yml",
+          "browser-tests/helpers.ts",
+          "packages/server/test/helpers.ts"
+        ],
+        "proposedPaths": [],
+        "exclusiveResources": [
+          "ci-contract"
+        ],
+        "overlapCheckEvidence": "origin/main e9bf8df; current open issue/PR inventory refreshed 2026-12-13; no active source writer after takeover; disjoint resource locks recorded for WD-003."
+      },
+      "workspace": {
+        "worktreePath": "/root/WebDCC-worktrees/ci-contract-20261213",
+        "branch": "fix/ci-contract-diagnosis-20261213",
+        "executionHost": "root",
+        "targetEvidenceHost": "1.95.205.126"
+      },
+      "issuedAt": "2026-12-13T13:58:24Z",
+      "expiresAt": "2026-12-13T16:58:24Z",
+      "renewBy": "2026-12-13T14:28:24Z",
+      "status": "active",
+      "lastCheckpoint": "Diagnose current-main GitHub browser shard discrepancies against focused target reproductions; do not mask failures by widening timeouts or weakening acceptance.",
+      "mergeAuthority": "designated integrator only with existing user authority",
+      "deploymentAuthorityAdded": false,
+      "externalMessageAuthorityAdded": false
+    },
+    {
+      "taskId": "WD-004",
+      "attemptId": "b46628b0-40bf-4333-aeec-156986ee91cf",
+      "attemptNumber": 2,
+      "claimId": "claim-WD-004-b46628b0-40bf-4333-aeec-156986ee91cf",
+      "requestId": "wd-004-resume-20261213T135824Z",
+      "taskContractRevision": "sha256:2d45dddd290b55f534b9a2c095c04f8bae75d3d68fb608da29c1c1e5db8cfad8",
+      "coordinationMode": "coordinator_ledger",
+      "coordinatorId": "/root@codex-thread-01a268ac-3a0d-76e1-8480-c7187590c268",
+      "coordinationEpoch": 3,
+      "owner": {
+        "agentId": "/root@codex-thread-01a268ac-3a0d-76e1-8480-c7187590c268",
+        "sessionReference": "goal:01a26d65-49f1-7363-9216-eb4704d0de43",
+        "identityVerifiedBy": "current Codex session is the sole coordinator after explicit user handoff; previous lease expired and active writer/process audit passed"
+      },
+      "repoIdentity": {
+        "remoteUrl": "https://github.com/codezzzsleep/WebDCC.git",
+        "canonicalGitCommonDir": "/root/WebDCC/.git"
+      },
+      "baseCommit": "e9bf8df8c2e1a21714e42dec057ebcedf8585388",
+      "scope": {
+        "allowedPaths": [
+          "packages/server/src/manager.ts",
+          "packages/server/src/store.ts",
+          "packages/server/test/native-recovery-memory.spec.ts",
+          "packages/server/test/legacy-recovery.spec.ts"
+        ],
+        "proposedPaths": [
+          "packages/server/test/legacy-recovery.spec.ts"
+        ],
+        "exclusiveResources": [
+          "manager-lifecycle",
+          "store-queries"
+        ],
+        "overlapCheckEvidence": "origin/main e9bf8df; current open issue/PR inventory refreshed 2026-12-13; no active source writer after takeover; disjoint resource locks recorded for WD-004."
+      },
+      "workspace": {
+        "worktreePath": "/root/WebDCC-worktrees/integrate-780",
+        "branch": "fix/legacy-recovery-main-20261213",
+        "executionHost": "root",
+        "targetEvidenceHost": "1.95.205.126"
+      },
+      "issuedAt": "2026-12-13T13:58:24Z",
+      "expiresAt": "2026-12-13T16:58:24Z",
+      "renewBy": "2026-12-13T14:28:24Z",
+      "status": "active",
+      "lastCheckpoint": "Integrate legacy unfinished-turn recovery after independent review; current target cases pass, full candidate GitHub CI still has unrelated browser failures.",
+      "mergeAuthority": "designated integrator only with existing user authority",
+      "deploymentAuthorityAdded": false,
+      "externalMessageAuthorityAdded": false,
+      "pullRequest": 780,
+      "pullRequestState": "open_rebased_ci_pending"
+    },
+    {
+      "taskId": "WD-101",
+      "attemptId": "1caac063-b9aa-4a58-99af-1cd53e743a38",
+      "attemptNumber": 2,
+      "claimId": "claim-WD-101-1caac063-b9aa-4a58-99af-1cd53e743a38",
+      "requestId": "wd-101-resume-20261213T135824Z",
+      "taskContractRevision": "sha256:a3277f4afbb55fad67470e37b0c3307a510fcfccf883a822b4fde51d1aff4ed2",
+      "coordinationMode": "coordinator_ledger",
+      "coordinatorId": "/root@codex-thread-01a268ac-3a0d-76e1-8480-c7187590c268",
+      "coordinationEpoch": 3,
+      "owner": {
+        "agentId": "/root@codex-thread-01a268ac-3a0d-76e1-8480-c7187590c268",
+        "sessionReference": "goal:01a26d65-49f1-7363-9216-eb4704d0de43",
+        "identityVerifiedBy": "current Codex session is the sole coordinator after explicit user handoff; previous lease expired and active writer/process audit passed"
+      },
+      "repoIdentity": {
+        "remoteUrl": "https://github.com/codezzzsleep/WebDCC.git",
+        "canonicalGitCommonDir": "/root/WebDCC/.git"
+      },
+      "baseCommit": "e9bf8df8c2e1a21714e42dec057ebcedf8585388",
+      "scope": {
+        "allowedPaths": [
+          "packages/web/src/components/DiffPreview.tsx",
+          "packages/web/src/index.css",
+          "browser-tests/diff-preview-wrap.spec.ts"
+        ],
+        "proposedPaths": [
+          "browser-tests/diff-preview-wrap.spec.ts"
+        ],
+        "exclusiveResources": [
+          "diff-preview",
+          "global-css-diff"
+        ],
+        "overlapCheckEvidence": "origin/main e9bf8df; current open issue/PR inventory refreshed 2026-12-13; no active source writer after takeover; disjoint resource locks recorded for WD-101."
+      },
+      "workspace": {
+        "worktreePath": "/root/WebDCC-worktrees/integrate-781",
+        "branch": "fix/diff-wrap-main-20261213",
+        "executionHost": "root",
+        "targetEvidenceHost": "1.95.205.126"
+      },
+      "issuedAt": "2026-12-13T13:58:24Z",
+      "expiresAt": "2026-12-13T16:58:24Z",
+      "renewBy": "2026-12-13T14:28:24Z",
+      "status": "active",
+      "lastCheckpoint": "Integrate Diff soft-wrap/raw-patch behavior after target verification; current candidate full GitHub CI has unrelated browser-shard failures.",
+      "mergeAuthority": "designated integrator only with existing user authority",
+      "deploymentAuthorityAdded": false,
+      "externalMessageAuthorityAdded": false,
+      "pullRequest": 781,
+      "pullRequestState": "open_rebased_ci_pending"
     }
   ],
   "history": [
@@ -867,6 +1087,103 @@
         "input-preparation"
       ],
       "note": "Bounded review/integration of existing PR #709; current base and evidence must be refreshed before merge."
+    },
+    {
+      "ledgerRevision": 42,
+      "kind": "coordinator_takeover_epoch3_and_wd003_reassignment",
+      "at": "2026-12-13T13:58:24Z",
+      "previousCoordinatorId": "/root@codex-resume-01M9K12RSBZP08HZQFSSDR8C45",
+      "previousEpoch": 2,
+      "coordinatorId": "/root@codex-thread-01a268ac-3a0d-76e1-8480-c7187590c268",
+      "coordinationEpoch": 3,
+      "handoffEvidence": "User explicitly resumed the blocked WebDCC session. Snapshot ends failed/blocked; WD-003 lease expired 2026-12-12T10:04:57Z; target WD-003 worktree clean; no Vitest/Playwright or active task agent process found. Service and native daemons remain untouched.",
+      "verifiedMain": "e9bf8df8c2e1a21714e42dec057ebcedf8585388",
+      "scope": "Continue comprehensive release; current CI contract and three independent PR integrations."
+    },
+    {
+      "ledgerRevision": 43,
+      "kind": "claim_issued_wd-001",
+      "at": "2026-12-13T13:58:24Z",
+      "taskId": "WD-001",
+      "attemptId": "b30760c8-f4ba-4d56-b987-4649c566d417",
+      "claimId": "claim-WD-001-b30760c8-f4ba-4d56-b987-4649c566d417",
+      "issue": 727,
+      "pullRequest": 779,
+      "baseCommit": "e9bf8df8c2e1a21714e42dec057ebcedf8585388",
+      "expiresAt": "2026-12-13T16:58:24Z",
+      "renewBy": "2026-12-13T14:28:24Z",
+      "scopePaths": [
+        "AGENTS.md",
+        "README.md",
+        "SPEC.md",
+        "docs/ui-harness.md",
+        "docs/deploy.md",
+        "docs/specs/SPEC-M8.md",
+        "docs/specs/SPEC-M9.md",
+        "web_review/WebDCC_NATIVE_PARITY_SPEC.md",
+        "web_review/WebDCC_IMPLEMENTATION_CONSTRAINTS.md",
+        "web_review/IMPLEMENTATION_PROGRESS.md",
+        "docs/product/DECISIONS.md",
+        "docs/product/CURRENT-BASELINE.json"
+      ]
+    },
+    {
+      "ledgerRevision": 44,
+      "kind": "claim_issued_wd-003",
+      "at": "2026-12-13T13:58:24Z",
+      "taskId": "WD-003",
+      "attemptId": "1ba90f4c-1a71-49f9-86d1-931d257902f1",
+      "claimId": "claim-WD-003-1ba90f4c-1a71-49f9-86d1-931d257902f1",
+      "issue": 729,
+      "pullRequest": null,
+      "baseCommit": "e9bf8df8c2e1a21714e42dec057ebcedf8585388",
+      "expiresAt": "2026-12-13T16:58:24Z",
+      "renewBy": "2026-12-13T14:28:24Z",
+      "scopePaths": [
+        "browser-tests/session-settings.spec.ts",
+        "browser-tests/native-model-recovery.spec.ts",
+        "browser-tests/slash-commands.spec.ts",
+        ".github/workflows/ci.yml",
+        "browser-tests/helpers.ts",
+        "packages/server/test/helpers.ts"
+      ]
+    },
+    {
+      "ledgerRevision": 45,
+      "kind": "claim_issued_wd-004",
+      "at": "2026-12-13T13:58:24Z",
+      "taskId": "WD-004",
+      "attemptId": "b46628b0-40bf-4333-aeec-156986ee91cf",
+      "claimId": "claim-WD-004-b46628b0-40bf-4333-aeec-156986ee91cf",
+      "issue": 730,
+      "pullRequest": 780,
+      "baseCommit": "e9bf8df8c2e1a21714e42dec057ebcedf8585388",
+      "expiresAt": "2026-12-13T16:58:24Z",
+      "renewBy": "2026-12-13T14:28:24Z",
+      "scopePaths": [
+        "packages/server/src/manager.ts",
+        "packages/server/src/store.ts",
+        "packages/server/test/native-recovery-memory.spec.ts",
+        "packages/server/test/legacy-recovery.spec.ts"
+      ]
+    },
+    {
+      "ledgerRevision": 46,
+      "kind": "claim_issued_wd-101",
+      "at": "2026-12-13T13:58:24Z",
+      "taskId": "WD-101",
+      "attemptId": "1caac063-b9aa-4a58-99af-1cd53e743a38",
+      "claimId": "claim-WD-101-1caac063-b9aa-4a58-99af-1cd53e743a38",
+      "issue": 738,
+      "pullRequest": 781,
+      "baseCommit": "e9bf8df8c2e1a21714e42dec057ebcedf8585388",
+      "expiresAt": "2026-12-13T16:58:24Z",
+      "renewBy": "2026-12-13T14:28:24Z",
+      "scopePaths": [
+        "packages/web/src/components/DiffPreview.tsx",
+        "packages/web/src/index.css",
+        "browser-tests/diff-preview-wrap.spec.ts"
+      ]
     }
   ]
 }
