@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "coordinatorId": "/root@codex-thread-01a268ac-3a0d-76e1-8480-c7187590c268",
   "coordinationEpoch": 3,
-  "ledgerRevision": 46,
+  "ledgerRevision": 47,
   "baseCommit": "e9bf8df8c2e1a21714e42dec057ebcedf8585388",
-  "updatedAt": "2026-12-13T13:58:24Z",
+  "updatedAt": "2026-12-13T14:15:00Z",
   "claims": [
     {
       "taskId": "WD-001",
@@ -459,13 +459,18 @@
           "browser-tests/slash-commands.spec.ts",
           ".github/workflows/ci.yml",
           "browser-tests/helpers.ts",
-          "packages/server/test/helpers.ts"
+          "packages/server/test/helpers.ts",
+          "browser-tests/artifact-file.spec.ts",
+          "browser-tests/claude-tasks.spec.ts",
+          "browser-tests/steer-visibility.spec.ts",
+          "browser-tests/question-experience.spec.ts",
+          "browser-tests/codex-reasoning-catalog.spec.ts"
         ],
         "proposedPaths": [],
         "exclusiveResources": [
           "ci-contract"
         ],
-        "overlapCheckEvidence": "origin/main e9bf8df; current open issue/PR inventory refreshed 2026-12-13; no active source writer after takeover; disjoint resource locks recorded for WD-003."
+        "overlapCheckEvidence": "origin/main e9bf8df; current main and rebased PR CI logs read. These five additional browser specs are restricted to focused test reproduction/temporary diagnostics under #729; no product code paths were added. Other active claims use disjoint manager/store/docs/Diff resources."
       },
       "workspace": {
         "worktreePath": "/root/WebDCC-worktrees/ci-contract-20261213",
@@ -477,7 +482,7 @@
       "expiresAt": "2026-12-13T16:58:24Z",
       "renewBy": "2026-12-13T14:28:24Z",
       "status": "active",
-      "lastCheckpoint": "Diagnose current-main GitHub browser shard discrepancies against focused target reproductions; do not mask failures by widening timeouts or weakening acceptance.",
+      "lastCheckpoint": "Current-main source observations and repeated CI reruns are recorded under #729, #526, #62, #66, #733. Focused target tests pass for artifact/question/reasoning/Claude task; steer geometry passes but long-history cold-refresh summary is missing (#62/#88). CI-only geometry discrepancy 7.78px remains. Temporary test helpers/specs are restored byte-for-byte.",
       "mergeAuthority": "designated integrator only with existing user authority",
       "deploymentAuthorityAdded": false,
       "externalMessageAuthorityAdded": false
@@ -1184,6 +1189,21 @@
         "packages/web/src/index.css",
         "browser-tests/diff-preview-wrap.spec.ts"
       ]
+    },
+    {
+      "ledgerRevision": 47,
+      "kind": "expand_wd003_diagnostic_paths_after_ci_evidence",
+      "at": "2026-12-13T14:15:00Z",
+      "taskId": "WD-003",
+      "attemptId": "1ba90f4c-1a71-49f9-86d1-931d257902f1",
+      "addedPaths": [
+        "browser-tests/artifact-file.spec.ts",
+        "browser-tests/claude-tasks.spec.ts",
+        "browser-tests/steer-visibility.spec.ts",
+        "browser-tests/question-experience.spec.ts",
+        "browser-tests/codex-reasoning-catalog.spec.ts"
+      ],
+      "evidence": "Issue #729 comment 7674394114; current-main runs 49101035647 and failed-only reruns 49102456909/49104124661; no product edit authorized by this scope adjustment."
     }
   ]
 }
